@@ -9,7 +9,7 @@
 
 ---
 
-## 🌟 Executive Summary
+## Executive Summary
 
 In 24/7 continuous process industries (oil refineries, petrochemical plants, offshore production platforms, pipeline dispatch centers), operations run across rotating shifts (Shift A [Day], Shift B [Evening], Shift C [Night]).
 
@@ -22,7 +22,7 @@ Over **40% of critical plant upsets, unpredicted equipment failures, and safety 
 
 ---
 
-## 🏗️ Three-Pillar Architecture
+## Three-Pillar Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -49,12 +49,12 @@ Replaces ad-hoc verbal notes with an audited schema:
 4. **Actions Taken (Mandatory):** Specific troubleshooting interventions and maintenance checks performed.
 5. **Watch-Points (Mandatory):** Active trends, unresolved diagnostic hypotheses, and priority surveillance thresholds.
 
-#### 🎙️ Tacit Voice Debrief & AI Reasoning Transcriber
+#### Tacit Voice Debrief & AI Reasoning Transcriber
 * **Audio Handover Player:** 30-second authentic verbal debriefs with live animated equalizer waveforms.
 * **Air-Gapped Speech-to-Entity Extraction:** On-premise Whisper NLP extracts equipment tags (`P-101`), acoustic cues, diagnostic checks, and trip limits.
 * **Zero-Typing Auto-Structuring:** 1-click auto-population distributes spoken debriefs into the 5 mandatory OISD sections.
 
-#### 🛡️ Active Comprehension Verification Gate (Anti-Rubber-Stamping)
+#### Active Comprehension Verification Gate (Anti-Rubber-Stamping)
 Incoming leads cannot blindly assume control:
 * **Anti-Speedrun Dwell Time Guard:** Enforces cognitive review time.
 * **Itemized Watch-Point Affirmations:** Mandatory individual check-off of each active operational constraint.
@@ -83,7 +83,7 @@ Closes the performance gap between Shift A, Shift B, and Shift C:
 
 ---
 
-## 🔒 Enterprise & Cybersecurity Feasibility (Zero Plant Downtime)
+## Enterprise & Cybersecurity Feasibility (Zero Plant Downtime)
 
 * **Purdue Model Level 3 Overlay:** Operates strictly at Level 3 (Operations Management). Does **not** touch DCS logic or safety instrumented systems (SIS). Zero plant downtime required for deployment.
 * **Read-Only Telemetry:** Interfaces via read-only OPC UA / MQTT / OSIsoft PI Historian listeners.
@@ -92,7 +92,7 @@ Closes the performance gap between Shift A, Shift B, and Shift C:
 
 ---
 
-## 🚀 Live Demo & Getting Started
+## Live Demo & Getting Started
 
 ### Run Locally
 Simply clone and open `index.html` in any modern web browser:
