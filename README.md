@@ -106,7 +106,7 @@ start index.html
 
 ---
 
-## 👥 Authors & Acknowledgments
+## Authors & Acknowledgments
 
 * **Lead Developer:** Shikhar Gupta ([@Shikhii1456](https://github.com/Shikhii1456)) • Rajiv Gandhi Institute of Petroleum Technology (RGIPT)
 * **Theme:** India Energy Week (IEW) 2027 National Hackathon — Problem Statement 2
