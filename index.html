@@ -91,28 +91,33 @@
                     <span>1. Structured Handover</span>
                     <span class="nav-badge active-badge">5-Section</span>
                 </a>
+                <a class="nav-item" data-section="pnid">
+                    <i class="fas fa-diagram-project"></i>
+                    <span>2. P&amp;ID → Knowledge Graph</span>
+                    <span class="nav-badge pnid-badge">ISA-5.1</span>
+                </a>
                 <a class="nav-item" data-section="graph">
                     <i class="fas fa-project-diagram"></i>
-                    <span>2. Experience Graph</span>
+                    <span>3. Experience Graph</span>
                     <span class="nav-badge">Why Engine</span>
                 </a>
                 <a class="nav-item" data-section="scenarios">
                     <i class="fas fa-gamepad"></i>
-                    <span>3. Scenario Engine</span>
+                    <span>4. Scenario Engine</span>
                     <span class="nav-badge">10× Rare Events</span>
                 </a>
                 <a class="nav-item" data-section="coach">
                     <i class="fas fa-robot"></i>
-                    <span>4. AI Experience Coach</span>
+                    <span>5. AI Experience Coach</span>
                 </a>
                 <a class="nav-item" data-section="cross-shift">
                     <i class="fas fa-chart-radar"></i>
-                    <span>5. Cross-Shift Competency</span>
+                    <span>6. Cross-Shift Competency</span>
                     <span class="nav-badge diff-badge">Shifts A vs B vs C</span>
                 </a>
                 <a class="nav-item" data-section="mentor-brief">
                     <i class="fas fa-file-signature"></i>
-                    <span>6. 1-Page Mentor Brief</span>
+                    <span>7. 1-Page Mentor Brief</span>
                 </a>
             </div>
 
@@ -146,8 +151,8 @@
                     </div>
                 </div>
 
-                <!-- Three Core Pillars Banner Cards -->
-                <div class="three-pillars-grid">
+                <!-- Four Core Pillars Banner Cards -->
+                <div class="four-pillars-grid">
                     <div class="pillar-card card" onclick="navigateToSection('handover')">
                         <div class="pillar-number">01</div>
                         <div class="pillar-icon stat-accent"><i class="fas fa-clipboard-list"></i></div>
@@ -156,8 +161,16 @@
                         <span class="pillar-cta">Open Handover Module <i class="fas fa-arrow-right"></i></span>
                     </div>
 
-                    <div class="pillar-card card" onclick="navigateToSection('graph')">
+                    <div class="pillar-card card pillar-pnid-card" onclick="navigateToSection('pnid')">
                         <div class="pillar-number">02</div>
+                        <div class="pillar-icon stat-orange"><i class="fas fa-diagram-project"></i></div>
+                        <h3>P&amp;ID → Knowledge Graph</h3>
+                        <p>Converts refinery P&amp;ID drawings into structured <strong>ISA-5.1 equipment, valve, instrument &amp; interlock graphs</strong> with Neo4j Cypher/JSON export and live upload support.</p>
+                        <span class="pillar-cta">Open P&amp;ID Converter <i class="fas fa-arrow-right"></i></span>
+                    </div>
+
+                    <div class="pillar-card card" onclick="navigateToSection('graph')">
+                        <div class="pillar-number">03</div>
                         <div class="pillar-icon stat-purple"><i class="fas fa-network-wired"></i></div>
                         <h3>Context &amp; Reasoning via Experience Graph</h3>
                         <p>Standard CMMS logs record <em>what</em> was done, but never <em>why</em>. The graph connects assets, signals, competing hypotheses, discriminating checks, and verified lessons.</p>
@@ -165,7 +178,7 @@
                     </div>
 
                     <div class="pillar-card card" onclick="navigateToSection('cross-shift')">
-                        <div class="pillar-number">03</div>
+                        <div class="pillar-number">04</div>
                         <div class="pillar-icon stat-green"><i class="fas fa-users-gear"></i></div>
                         <h3>Standardized Competency Across Shifts</h3>
                         <p>Closes the performance gap between Shift A, B, and C using <strong>10× Scenario Drills</strong>, Socratic AI coaching, and <strong>1-Page Mentor Briefs</strong> targeting specific reasoning errors.</p>
@@ -251,7 +264,7 @@
 
                     <div class="card solution-card">
                         <div class="card-title-row">
-                            <h3><i class="fas fa-circle-check text-success"></i> The ExpertFlow Solution: 3 Integrated Enablers</h3>
+                            <h3><i class="fas fa-circle-check text-success"></i> The ExpertFlow Solution: 4 Integrated Enablers</h3>
                             <span class="tag-accent">Engineered Workflow</span>
                         </div>
                         <div class="comparison-list">
@@ -260,6 +273,13 @@
                                 <div>
                                     <strong>Mandatory 5-Section Handover Engine:</strong>
                                     <span>Forces explicit documentation of Normal baseline, Deviations, Observations, Actions Taken, and active Watch-Points.</span>
+                                </div>
+                            </div>
+                            <div class="comparison-item good">
+                                <i class="fas fa-check"></i>
+                                <div>
+                                    <strong>P&amp;ID → Knowledge Graph Engine:</strong>
+                                    <span>Ingests refinery P&amp;ID schematics into machine-readable ISA-5.1 topology, control loops, safety interlocks, and Cypher/JSON graphs.</span>
                                 </div>
                             </div>
                             <div class="comparison-item good">
@@ -712,24 +732,18 @@
                 </div>
             </section>
 
-            <!-- ===== 2. CONTEXT & REASONING VIA EXPERIENCE GRAPH ===== -->
+            <!-- ===== 3. CONTEXT & REASONING VIA EXPERIENCE GRAPH ===== -->
             <section class="content-section" id="section-graph">
                 <div class="section-header-compact">
                     <div>
-                        <h1 id="graphSectionHeading">2. Context &amp; Reasoning via the Experience Graph</h1>
-                        <p class="section-sub" id="graphSectionSub">Connecting physical equipment &amp; P&amp;ID topology to human diagnostic logic: Understanding the "WHY" behind every handover action</p>
+                        <h1 id="graphSectionHeading">3. Context &amp; Reasoning via the Experience Graph</h1>
+                        <p class="section-sub" id="graphSectionSub">Connecting physical equipment to human diagnostic logic: Understanding the "WHY" behind every handover action</p>
                     </div>
-                    <div class="mode-switch-pills graph-mode-pills">
-                        <button class="pill-btn active" id="btnGraphModeReasoning" type="button">
-                            <i class="fas fa-project-diagram"></i> <span id="lblGraphModeReasoning">Experience Graph</span>
-                        </button>
-                        <button class="pill-btn" id="btnGraphModePnid" type="button">
-                            <i class="fas fa-diagram-project"></i> <span id="lblGraphModePnid">P&amp;ID → Knowledge Graph</span>
-                        </button>
+                    <div class="header-actions">
+                        <span class="kpi-pill"><i class="fas fa-diagram-project"></i> Linked with P&amp;ID Topology</span>
                     </div>
                 </div>
 
-                <!-- VIEW A: EXISTING REASONING EXPERIENCE GRAPH -->
                 <div id="experienceGraphWrapper">
                     <div class="graph-subtoolbar">
                         <div class="graph-filter-chips">
@@ -747,7 +761,7 @@
                                 <i class="fas fa-rotate-left"></i> Reset Overlay
                             </button>
                             <button class="btn-chip" id="btnJumpToPnid" type="button">
-                                <i class="fas fa-diagram-project text-accent"></i> Open P&amp;ID Converter
+                                <i class="fas fa-diagram-project text-accent"></i> Open P&amp;ID → Knowledge Graph
                             </button>
                         </div>
                     </div>
@@ -807,9 +821,22 @@
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- VIEW B: P&ID -> KNOWLEDGE GRAPH CONVERTER STUDIO -->
-                <div id="pnidStudioContainer" style="display:none;">
+            <!-- ===== 2. P&ID -> KNOWLEDGE GRAPH (UNIQUE PILLAR) ===== -->
+            <section class="content-section" id="section-pnid">
+                <div class="section-header-compact">
+                    <div>
+                        <h1 id="pnidSectionHeading">2. P&amp;ID → Knowledge Graph Engine</h1>
+                        <p class="section-sub" id="pnidSectionSub">Converting refinery piping &amp; instrumentation diagrams into ISA-5.1 topology, control loops, safety interlocks, and exportable Neo4j graphs</p>
+                    </div>
+                    <div class="header-actions">
+                        <span class="kpi-pill success"><i class="fas fa-shield-halved"></i> Air-Gapped Local Parser</span>
+                        <span class="kpi-pill"><i class="fas fa-sitemap"></i> ISA-5.1 Standard</span>
+                    </div>
+                </div>
+
+                <div id="pnidStudioContainer">
                     <!-- 4-Stage Pipeline Status Strip -->
                     <div class="pnid-pipeline-strip" id="pnidPipelineStrip">
                         <div class="pnid-stage active" data-stage="1">
@@ -1028,11 +1055,11 @@
                 </div>
             </section>
 
-            <!-- ===== 3. SCENARIO ENGINE (10X RARE EVENTS) ===== -->
+            <!-- ===== 4. SCENARIO ENGINE (10X RARE EVENTS) ===== -->
             <section class="content-section" id="section-scenarios">
                 <div class="section-header-compact">
                     <div>
-                        <h1>3. Scenario Engine: 10× Abnormal Event Practice</h1>
+                        <h1>4. Scenario Engine: 10× Abnormal Event Practice</h1>
                         <p class="section-sub">Training all shifts on rare, high-consequence operational upsets in a safe simulation sandbox</p>
                     </div>
                     <span class="kpi-pill"><i class="fas fa-flask"></i> Safe Failure Sandbox</span>
@@ -1138,11 +1165,11 @@
                 </div>
             </section>
 
-            <!-- ===== 4. AI EXPERIENCE COACH ===== -->
+            <!-- ===== 5. AI EXPERIENCE COACH ===== -->
             <section class="content-section" id="section-coach">
                 <div class="section-header-compact">
                     <div>
-                        <h1>4. AI Experience Coach</h1>
+                        <h1>5. AI Experience Coach</h1>
                         <p class="section-sub">Evaluating diagnostic logic, risk awareness, and asking signature Socratic probes like "What would change your mind?"</p>
                     </div>
                     <span class="kpi-pill"><i class="fas fa-shield-halved"></i> Grounded in OISD Standards</span>
@@ -1183,11 +1210,11 @@
                 </div>
             </section>
 
-            <!-- ===== 5. CROSS-SHIFT COMPETENCY ENGINE ===== -->
+            <!-- ===== 6. CROSS-SHIFT COMPETENCY ENGINE ===== -->
             <section class="content-section" id="section-cross-shift">
                 <div class="section-header-compact">
                     <div>
-                        <h1>5. Standardized Competency Across Shifts</h1>
+                        <h1>6. Standardized Competency Across Shifts</h1>
                         <p class="section-sub">Eliminating the shift-to-shift performance lottery: Benchmarking Shift A vs. Shift B vs. Shift C</p>
                     </div>
                     <span class="kpi-pill success"><i class="fas fa-scale-balanced"></i> Target: &lt;5% Inter-Shift Variance</span>
@@ -1286,11 +1313,11 @@
                 </div>
             </section>
 
-            <!-- ===== 6. 1-PAGE MENTOR COACHING BRIEF ===== -->
+            <!-- ===== 7. 1-PAGE MENTOR COACHING BRIEF ===== -->
             <section class="content-section" id="section-mentor-brief">
                 <div class="section-header-compact">
                     <div>
-                        <h1>6. Automated 1-Page Mentor Coaching Brief</h1>
+                        <h1>7. Automated 1-Page Mentor Coaching Brief</h1>
                         <p class="section-sub">Turning competency tracking into surgical 15-minute interventions for plant mentors</p>
                     </div>
                     <div class="header-actions">

@@ -1071,6 +1071,12 @@ body.lang-hindi .voice-transcript-text {
     color: var(--purple);
 }
 
+.nav-badge.pnid-badge {
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid rgba(217, 119, 6, 0.25);
+}
+
 .sidebar-footer {
     padding: 14px 16px 4px;
     border-top: 1px solid var(--border-color);
@@ -1361,13 +1367,18 @@ body.lang-hindi .voice-transcript-text {
 }
 
 /* ==========================================================================
-   THREE PILLARS GRID (EXECUTIVE OVERVIEW)
+   FOUR PILLARS GRID (EXECUTIVE OVERVIEW)
    ========================================================================== */
+.four-pillars-grid,
 .three-pillars-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
     margin-bottom: 22px;
+}
+
+.pillar-pnid-card {
+    border-top: 3px solid var(--warning);
 }
 
 .pillar-card {
@@ -4749,9 +4760,13 @@ body.lang-hindi .voice-transcript-text {
     .pitch-banner-center { display: none; }
 }
 
+@media (max-width: 1320px) {
+    .four-pillars-grid,
+    .three-pillars-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
 @media (max-width: 1200px) {
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    .three-pillars-grid { grid-template-columns: 1fr; }
     .five-section-grid { grid-template-columns: repeat(3, 1fr); }
     .two-col-grid { grid-template-columns: 1fr; }
     .knowledge-layout { grid-template-columns: 1fr; }
@@ -4771,6 +4786,8 @@ body.lang-hindi .voice-transcript-text {
     body.senior-operator-mode .main-content { margin-left: 0; padding: 18px; }
     .five-section-grid { grid-template-columns: 1fr; }
     .stats-grid { grid-template-columns: 1fr; }
+    .four-pillars-grid,
+    .three-pillars-grid { grid-template-columns: 1fr; }
     .vague-log-comparison { grid-template-columns: 1fr; }
     .telemetry-dashboard { grid-template-columns: repeat(2, 1fr); }
     .pnid-add-row { grid-template-columns: 1fr 1fr; }
@@ -4854,6 +4871,12 @@ body.theme-normal .nav-badge.active-badge {
 body.theme-normal .nav-badge.diff-badge {
     background: #ede9fe;
     color: #6d28d9;
+}
+
+body.theme-normal .nav-badge.pnid-badge {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #fde68a;
 }
 
 body.theme-normal .section-header-compact h1 {

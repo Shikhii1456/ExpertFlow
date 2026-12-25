@@ -403,11 +403,12 @@ const TRANSLATIONS = {
         nav: {
             overview: 'Executive Overview',
             handover: '1. Structured Handover',
-            graph: '2. Experience Graph',
-            scenarios: '3. Scenario Engine',
-            coach: '4. AI Experience Coach',
-            'cross-shift': '5. Cross-Shift Competency',
-            'mentor-brief': '6. 1-Page Mentor Brief'
+            pnid: '2. P&ID → Knowledge Graph',
+            graph: '3. Experience Graph',
+            scenarios: '4. Scenario Engine',
+            coach: '5. AI Experience Coach',
+            'cross-shift': '6. Cross-Shift Competency',
+            'mentor-brief': '7. 1-Page Mentor Brief'
         },
         secHeaders: {
             title1: '<i class="fas fa-gauge text-accent"></i> Normal State',
@@ -484,11 +485,12 @@ const TRANSLATIONS = {
         nav: {
             overview: 'कार्यकारी अवलोकन',
             handover: '1. संरचित हैंडओवर',
-            graph: '2. अनुभव ग्राफ',
-            scenarios: '3. परिदृश्य सिम्युलेटर',
-            coach: '4. एआई अनुभव कोच',
-            'cross-shift': '5. क्रॉस-शिफ्ट दक्षता',
-            'mentor-brief': '6. 1-पेज मेंटर ब्रीफ'
+            pnid: '2. P&ID → नॉलेज ग्राफ',
+            graph: '3. अनुभव ग्राफ',
+            scenarios: '4. परिदृश्य सिम्युलेटर',
+            coach: '5. एआई अनुभव कोच',
+            'cross-shift': '6. क्रॉस-शिफ्ट दक्षता',
+            'mentor-brief': '7. 1-पेज मेंटर ब्रीफ'
         },
         secHeaders: {
             title1: '<i class="fas fa-gauge text-accent"></i> खंड 1: सामान्य परिचालन आधार रेखा',
@@ -722,7 +724,15 @@ function navigateToSection(sectionId) {
     }
 
     if (sectionId === 'graph') {
-        setTimeout(initExperienceGraph, 100);
+        setTimeout(() => {
+            initExperienceGraph();
+            if (networkGraph) networkGraph.fit({ animation: false });
+        }, 100);
+    } else if (sectionId === 'pnid') {
+        setTimeout(() => {
+            renderPnidKnowledgeGraph();
+            if (pnidNetworkGraph) pnidNetworkGraph.fit({ animation: false });
+        }, 100);
     } else if (sectionId === 'cross-shift') {
         setTimeout(renderCrossShiftRadar, 100);
     }
@@ -3409,6 +3419,7 @@ function applySectionI18n(lang) {
         const pillars = ov.querySelectorAll('.pillar-card');
         const hiPillars = [
             ['संरचित अनुभव हैंडओवर', 'अस्पष्ट "यूनिट नॉर्मल" प्रविष्टियों को 5 अनिवार्य खंडों से बदलता है: <strong>सामान्य स्थिति, विचलन, प्रेक्षण, की गई कार्रवाइयां और निगरानी बिंदु</strong>।', 'हैंडओवर मॉड्यूल खोलें <i class="fas fa-arrow-right"></i>'],
+            ['P&amp;ID → नॉलेज ग्राफ', 'रिफाइनरी P&amp;ID आरेखों को <strong>ISA-5.1 उपकरण, वाल्व, इंस्ट्रूमेंट व इंटरलॉक ग्राफ</strong> में बदलता है और Neo4j Cypher/JSON निर्यात देता है।', 'P&amp;ID कनवर्टर खोलें <i class="fas fa-arrow-right"></i>'],
             ['अनुभव ग्राफ द्वारा संदर्भ और तर्क', 'पारंपरिक लॉग केवल <em>क्या</em> हुआ लिखते हैं, <em>क्यों</em> नहीं। यह ग्राफ उपकरण, संकेत, परिकल्पनाएं, जांच और सत्यापित सीख को जोड़ता है।', 'तर्क ग्राफ देखें <i class="fas fa-arrow-right"></i>'],
             ['सभी शिफ्टों में मानकीकृत दक्षता', '<strong>10× परिदृश्य अभ्यास</strong>, एआई कोच और <strong>1-पेज मेंटर ब्रीफ</strong> से शिफ्ट A, B व C के बीच निर्णय अंतर को समाप्त करता है।', 'क्रॉस-शिफ्ट रडार देखें <i class="fas fa-arrow-right"></i>']
         ];
@@ -3451,11 +3462,12 @@ function applySectionI18n(lang) {
 
         const sol = ov.querySelector('.solution-card');
         if (sol) {
-            setTranslatedHtml(sol.querySelector('.card-title-row h3'), '<i class="fas fa-circle-check text-success"></i> ExpertFlow समाधान: 3 एकीकृत स्तंभ', lang);
+            setTranslatedHtml(sol.querySelector('.card-title-row h3'), '<i class="fas fa-circle-check text-success"></i> ExpertFlow समाधान: 4 एकीकृत स्तंभ', lang);
             setTranslatedHtml(sol.querySelector('.tag-accent'), 'संरचित कार्यप्रणाली', lang);
             const items = sol.querySelectorAll('.comparison-item');
             const hiGood = [
                 ['अनिवार्य 5-खंड हैंडओवर इंजन:', 'सामान्य आधार रेखा, विचलन, सूक्ष्म प्रेक्षण, की गई कार्रवाइयां और सक्रिय निगरानी बिंदुओं का स्पष्ट रिकॉर्ड सुनिश्चित करता है।'],
+                ['P&amp;ID → नॉलेज ग्राफ इंजन:', 'रिफाइनरी P&amp;ID आरेखों को ISA-5.1 टोपोलॉजी, कंट्रोल लूप, सुरक्षा इंटरलॉक व Cypher/JSON ग्राफ में बदलता है।'],
                 ['अनुभव ग्राफ तर्क श्रृंखला:', 'आने वाली शिफ्ट किसी भी कार्रवाई पर क्लिक करके उसके पीछे के संकेत, विकल्प और सत्यापित कारण देख सकती है।'],
                 ['क्रॉस-शिफ्ट मानकीकृत दक्षता:', 'परिदृश्य सिम्युलेटर + एआई कोच + स्वचालित 1-पेज मेंटर ब्रीफ सभी शिफ्टों में समान निर्णय गुणवत्ता सुनिश्चित करते हैं।']
             ];
@@ -3506,11 +3518,11 @@ function applySectionI18n(lang) {
         }
     }
 
-    // Graph & P&ID Studio headings
-    setTranslatedHtml(document.getElementById('graphSectionHeading'), '2. अनुभव ग्राफ एवं P&amp;ID नॉलेज ग्राफ', lang);
-    setTranslatedHtml(document.getElementById('graphSectionSub'), 'भौतिक उपकरण और P&amp;ID टोपोलॉजी को शिफ्ट हैंडओवर के तर्क ("क्यों") से जोड़ना', lang);
-    setTranslatedHtml(document.getElementById('lblGraphModeReasoning'), 'अनुभव ग्राफ', lang);
-    setTranslatedHtml(document.getElementById('lblGraphModePnid'), 'P&amp;ID → नॉलेज ग्राफ', lang);
+    // Dedicated P&ID Pillar & Experience Graph headings
+    setTranslatedHtml(document.getElementById('pnidSectionHeading'), '2. P&amp;ID → नॉलेज ग्राफ इंजन', lang);
+    setTranslatedHtml(document.getElementById('pnidSectionSub'), 'रिफाइनरी P&amp;ID आरेखों को ISA-5.1 टोपोलॉजी, कंट्रोल लूप, सुरक्षा इंटरलॉक और निर्यात योग्य Neo4j ग्राफ में बदलना', lang);
+    setTranslatedHtml(document.getElementById('graphSectionHeading'), '3. अनुभव ग्राफ द्वारा संदर्भ और तर्क', lang);
+    setTranslatedHtml(document.getElementById('graphSectionSub'), 'भौतिक उपकरणों को शिफ्ट हैंडओवर के नैदानिक तर्क ("क्यों") से जोड़ना', lang);
     setTranslatedHtml(document.getElementById('lblUploadPnid'), 'P&amp;ID अपलोड करें', lang);
     setTranslatedHtml(document.getElementById('lblConvertPnid'), 'नॉलेज ग्राफ में बदलें', lang);
     setTranslatedHtml(document.getElementById('lblSyncPnid'), 'अनुभव ग्राफ से जोड़ें', lang);
@@ -3951,31 +3963,8 @@ function getPnidNodeGroupStyle() {
 }
 
 function initPnidStudio() {
-    const btnReasoning = document.getElementById('btnGraphModeReasoning');
-    const btnPnid = document.getElementById('btnGraphModePnid');
     const btnJumpPnid = document.getElementById('btnJumpToPnid');
-    const expWrap = document.getElementById('experienceGraphWrapper');
-    const pnidWrap = document.getElementById('pnidStudioContainer');
-
-    const switchGraphTab = (mode) => {
-        const isPnid = mode === 'pnid';
-        if (btnReasoning) btnReasoning.classList.toggle('active', !isPnid);
-        if (btnPnid) btnPnid.classList.toggle('active', isPnid);
-        if (expWrap) expWrap.style.display = isPnid ? 'none' : 'block';
-        if (pnidWrap) pnidWrap.style.display = isPnid ? 'block' : 'none';
-        if (isPnid) {
-            setTimeout(() => {
-                renderPnidKnowledgeGraph();
-                if (pnidNetworkGraph) pnidNetworkGraph.fit({ animation: false });
-            }, 60);
-        } else if (networkGraph) {
-            setTimeout(() => networkGraph.fit({ animation: false }), 60);
-        }
-    };
-
-    if (btnReasoning) btnReasoning.addEventListener('click', () => switchGraphTab('reasoning'));
-    if (btnPnid) btnPnid.addEventListener('click', () => switchGraphTab('pnid'));
-    if (btnJumpPnid) btnJumpPnid.addEventListener('click', () => switchGraphTab('pnid'));
+    if (btnJumpPnid) btnJumpPnid.addEventListener('click', () => navigateToSection('pnid'));
 
     // Built-in P&ID preset buttons
     document.querySelectorAll('[data-pnid-unit]').forEach(btn => {
@@ -4002,8 +3991,8 @@ function initPnidStudio() {
     // Sync to Experience Graph
     const btnSync = document.getElementById('btnSyncPnidToExperience');
     if (btnSync) btnSync.addEventListener('click', () => {
-        syncActivePnidToExperienceGraph();
-        switchGraphTab('reasoning');
+        navigateToSection('graph');
+        setTimeout(syncActivePnidToExperienceGraph, 120);
     });
 
     const btnRemoveOverlay = document.getElementById('btnRemovePnidOverlay');
@@ -4023,7 +4012,7 @@ function initPnidStudio() {
     const btnLinkedCase = document.getElementById('btnOpenLinkedCase');
     if (btnLinkedCase) {
         btnLinkedCase.addEventListener('click', () => {
-            switchGraphTab('reasoning');
+            navigateToSection('graph');
             highlightGraphAsset(pnidState.caseId || 1);
         });
     }
