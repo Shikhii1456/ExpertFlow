@@ -15,11 +15,11 @@ const appState = {
     skillsShiftB: [82, 90, 80, 78, 92],
     skillsShiftC: [64, 74, 62, 58, 70], // Shift C has identified gaps
     competencyLabels: [
-        'Structured Diagnosis',
-        'Risk Awareness & OISD',
-        'Decision Discipline',
-        'Weak Signal Identification',
-        'Handover Rigor (5-Sec)'
+        ['Structured', 'Diagnosis'],
+        ['Risk Awareness', '& OISD'],
+        ['Decision', 'Discipline'],
+        ['Weak Signal', 'Identification'],
+        ['Handover Rigor', '(5-Section)']
     ],
     language: 'en',
     seniorMode: false,
@@ -439,7 +439,7 @@ const TRANSLATIONS = {
         },
         gate: {
             modalTitle: 'Active Handover Comprehension Gate',
-            modalSub: 'Assuming operational control of Unit requires verified situational awareness. Blind sign-offs are strictly forbidden.',
+            modalSub: 'Assuming operational control of Unit {unit} requires verified situational awareness. Blind sign-offs are strictly forbidden.',
             dwellTitle: 'Review Dwell-Time Compliance:',
             part1Title: '<i class="fas fa-list-check text-warning"></i> Part 1: Itemized Affirmation of Shift A Watch-Points (Mandatory)',
             part1Helper: 'You must explicitly review and affirm each active operational constraint logged by Shift A:',
@@ -482,13 +482,13 @@ const TRANSLATIONS = {
         themeDarkBtn: '<i class="fas fa-moon"></i> शांत डार्क',
         demoBtn: '5-मिनट डेमो',
         nav: {
-            overview: 'कार्यकारी अवलोकन (Overview)',
-            handover: '1. संरचित हैंडओवर (Handover)',
-            graph: '2. अनुभव ग्राफ (Experience Graph)',
-            scenarios: '3. परिदृश्य सिम्युलेटर (Scenarios)',
-            coach: '4. एआई अनुभव कोच (AI Coach)',
-            'cross-shift': '5. क्रॉस-शिफ्ट दक्षता (Competency)',
-            'mentor-brief': '6. 1-पेज मेंटर ब्रीफ (Mentor Brief)'
+            overview: 'कार्यकारी अवलोकन',
+            handover: '1. संरचित हैंडओवर',
+            graph: '2. अनुभव ग्राफ',
+            scenarios: '3. परिदृश्य सिम्युलेटर',
+            coach: '4. एआई अनुभव कोच',
+            'cross-shift': '5. क्रॉस-शिफ्ट दक्षता',
+            'mentor-brief': '6. 1-पेज मेंटर ब्रीफ'
         },
         secHeaders: {
             title1: '<i class="fas fa-gauge text-accent"></i> खंड 1: सामान्य परिचालन आधार रेखा',
@@ -520,7 +520,7 @@ const TRANSLATIONS = {
         },
         gate: {
             modalTitle: 'सक्रिय हैंडओवर समझ सत्यापन गेट (OISD-166)',
-            modalSub: 'इकाई का परिचालन प्रभार लेने के लिए सिद्ध स्थिति-बोध अनिवार्य है। अंधाधुंध हस्ताक्षर पर पूर्ण प्रतिबंध है।',
+            modalSub: 'इकाई {unit} का परिचालन प्रभार लेने के लिए सिद्ध स्थिति-बोध अनिवार्य है। अंधाधुंध हस्ताक्षर पर पूर्ण प्रतिबंध है।',
             dwellTitle: 'समीक्षा ध्यान-अवधि अनुपालन:',
             part1Title: '<i class="fas fa-list-check text-warning"></i> भाग 1: शिफ्ट A के निगरानी बिंदुओं की पुष्टि (अनिवार्य)',
             part1Helper: 'शिफ्ट A द्वारा दर्ज की गई प्रत्येक सक्रिय परिचालन सीमा की स्पष्ट रूप से पुष्टि करें:',
@@ -1471,14 +1471,18 @@ function playVoiceDebrief() {
         }
 
         utter.onend = () => {
-            stopVoiceDebrief();
+            if (voiceState.currentSec >= 2) {
+                stopVoiceDebrief();
+            }
         };
         utter.onerror = () => {
-            stopVoiceDebrief();
+            // Keep animated waveform and timer simulation running when speech synthesis is unavailable
         };
 
         voiceState.utterance = utter;
-        window.speechSynthesis.speak(utter);
+        try {
+            window.speechSynthesis.speak(utter);
+        } catch (e) {}
     }
 
     // Timer simulation
@@ -1508,10 +1512,11 @@ function pauseVoiceDebrief() {
     const playIcon = document.getElementById('voicePlayIcon');
     const playText = document.getElementById('voicePlayText');
     const waveform = document.getElementById('audioWaveform');
+    const isHindi = appState.language === 'hi';
 
     if (btnPlay) btnPlay.classList.remove('playing');
     if (playIcon) playIcon.className = 'fas fa-play';
-    if (playText) playText.innerText = 'Resume Verbal Debrief';
+    if (playText) playText.innerText = isHindi ? 'मौखिक ब्रीफिंग फिर सुनें' : 'Resume Verbal Debrief';
     if (waveform) waveform.classList.remove('active');
 
     updateSimplePlayButton(false);
@@ -1531,10 +1536,11 @@ function stopVoiceDebrief() {
     const playText = document.getElementById('voicePlayText');
     const waveform = document.getElementById('audioWaveform');
     const currTimeEl = document.getElementById('voiceCurrentTime');
+    const t = TRANSLATIONS[appState.language] || TRANSLATIONS.en;
 
     if (btnPlay) btnPlay.classList.remove('playing');
     if (playIcon) playIcon.className = 'fas fa-play';
-    if (playText) playText.innerText = 'Play Verbal Debrief';
+    if (playText) playText.innerText = t.voice.playBtn;
     if (btnStop) btnStop.style.display = 'none';
     if (waveform) waveform.classList.remove('active');
     if (currTimeEl) currTimeEl.innerText = '00:00';
@@ -1864,6 +1870,13 @@ function openComprehensionGateModal(isTestBlind = false) {
 
     const unitKey = appState.activeUnitKey;
     const isHindi = appState.language === 'hi';
+    const unitCodeMap = { pump: 'P-101', column: 'C-201', compressor: 'K-301', pipeline: 'PL-400' };
+    const unitCode = unitCodeMap[unitKey] || 'P-101';
+    const t = TRANSLATIONS[isHindi ? 'hi' : 'en'] || TRANSLATIONS.en;
+    const gateSub = document.getElementById('gateModalHeaderSub');
+    if (gateSub && t.gate && t.gate.modalSub) {
+        gateSub.innerText = t.gate.modalSub.replace('{unit}', unitCode);
+    }
     const quizSource = isHindi ? COMPREHENSION_QUIZZES_HI : COMPREHENSION_QUIZZES;
     const fallbackQuiz = COMPREHENSION_QUIZZES[unitKey] || COMPREHENSION_QUIZZES.pump;
     const quizData = quizSource[unitKey] || fallbackQuiz;
@@ -2006,85 +2019,152 @@ const GRAPH_REASONING_CASES = {
     }
 };
 
+function getGraphThemePalette() {
+    const isNormal = document.body.classList.contains('theme-normal');
+    return {
+        extText: isNormal ? '#0f172a' : '#f8fafc',
+        extStroke: isNormal ? '#ffffff' : '#0f172a',
+        edgeLabel: isNormal ? '#334155' : '#cbd5e1',
+        edgeStroke: isNormal ? 'rgba(255,255,255,0.92)' : 'rgba(15,23,42,0.92)',
+        edgeColor: isNormal ? 'rgba(15,23,42,0.38)' : 'rgba(255,255,255,0.38)'
+    };
+}
+
+let graphNodesData = null;
+let graphEdgesData = null;
+
 function initExperienceGraph() {
     const container = document.getElementById('knowledgeGraph');
     if (!container || networkGraph) return;
 
+    const palette = getGraphThemePalette();
+
     const nodes = new vis.DataSet([
         // Assets & Situations (Cyan)
-        { id: 1, label: 'P-101 Pump:\nFlow Falls, Vib Rises', color: '#00d4ff', shape: 'box', group: 'asset', font: { color: '#000', face: 'Inter', weight: 'bold' } },
-        { id: 2, label: 'C-201 Column:\nOverhead DP Spike', color: '#00d4ff', shape: 'box', group: 'asset', font: { color: '#000', face: 'Inter', weight: 'bold' } },
-        { id: 3, label: 'K-301 Compressor:\nFeed Loss / Surge Risk', color: '#00d4ff', shape: 'box', group: 'asset', font: { color: '#000', face: 'Inter', weight: 'bold' } },
-        { id: 4, label: 'PL-400 Pipeline:\nSmart Pig 80% Wall Loss', color: '#00d4ff', shape: 'box', group: 'asset', font: { color: '#000', face: 'Inter', weight: 'bold' } },
+        { id: 1, label: 'P-101 Pump:\nFlow Falls, Vib Rises', group: 'asset' },
+        { id: 2, label: 'C-201 Column:\nOverhead DP Spike', group: 'asset' },
+        { id: 3, label: 'K-301 Compressor:\nFeed Loss / Surge Risk', group: 'asset' },
+        { id: 4, label: 'PL-400 Pipeline:\nSmart Pig 80% Wall Loss', group: 'asset' },
 
-        // Signals & Cues (Red)
-        { id: 11, label: 'Gravel Crackle Sound\n& Suction DP Rise', color: '#ff6b6b', shape: 'ellipse', group: 'signal', font: { color: '#fff' } },
-        { id: 12, label: 'DP Spike >420 mmWC\nCold Reflux (42°C)', color: '#ff6b6b', shape: 'ellipse', group: 'signal', font: { color: '#fff' } },
-        { id: 13, label: 'Anti-Surge Margin\nDrops to 4.2%', color: '#ff6b6b', shape: 'ellipse', group: 'signal', font: { color: '#fff' } },
-        { id: 14, label: 'MFL Pig Anomaly\n9.6mm Depth (80%)', color: '#ff6b6b', shape: 'ellipse', group: 'signal', font: { color: '#fff' } },
+        // Signals & Cues (Coral Red)
+        { id: 11, label: 'Gravel Crackle Sound\n& Suction DP Rise', group: 'signal' },
+        { id: 12, label: 'DP Spike >420 mmWC\nCold Reflux (42°C)', group: 'signal' },
+        { id: 13, label: 'Anti-Surge Margin\nDrops to 4.2%', group: 'signal' },
+        { id: 14, label: 'MFL Pig Anomaly\n9.6mm Depth (80%)', group: 'signal' },
 
-        // Competing Hypotheses (Yellow)
-        { id: 21, label: 'Hypothesis:\nNPSH Cavitation', color: '#f9ca24', shape: 'diamond', group: 'hypothesis', font: { color: '#000' } },
-        { id: 22, label: 'Hypothesis:\nBearing Breakdown', color: '#f9ca24', shape: 'diamond', group: 'hypothesis', font: { color: '#000' } },
-        { id: 23, label: 'Hypothesis:\nJet Flooding (Reflux)', color: '#f9ca24', shape: 'diamond', group: 'hypothesis', font: { color: '#000' } },
-        { id: 24, label: 'Hypothesis:\nChemical Foaming', color: '#f9ca24', shape: 'diamond', group: 'hypothesis', font: { color: '#000' } },
-        { id: 25, label: 'Hypothesis:\nFlow Starvation Surge', color: '#f9ca24', shape: 'diamond', group: 'hypothesis', font: { color: '#000' } },
+        // Competing Hypotheses (Amber)
+        { id: 21, label: 'Hypothesis:\nNPSH Cavitation', group: 'hypothesis' },
+        { id: 22, label: 'Hypothesis:\nBearing Breakdown', group: 'hypothesis' },
+        { id: 23, label: 'Hypothesis:\nJet Flooding (Reflux)', group: 'hypothesis' },
+        { id: 24, label: 'Hypothesis:\nChemical Foaming', group: 'hypothesis' },
+        { id: 25, label: 'Hypothesis:\nFlow Starvation Surge', group: 'hypothesis' },
 
         // Discriminating Checks (Teal)
-        { id: 31, label: 'Check Bearing Temp\n(52°C Normal Rules Out)', color: '#4ecdc4', shape: 'box', group: 'check', font: { color: '#000' } },
-        { id: 32, label: 'Audit Internal Reflux\nRatio & Delta-T', color: '#4ecdc4', shape: 'box', group: 'check', font: { color: '#000' } },
-        { id: 33, label: 'ASME B31G Remaining\nPressure Calculation', color: '#4ecdc4', shape: 'box', group: 'check', font: { color: '#000' } },
+        { id: 31, label: 'Check Bearing Temp\n(52°C Normal Rules Out)', group: 'check' },
+        { id: 32, label: 'Audit Internal Reflux\nRatio & Delta-T', group: 'check' },
+        { id: 33, label: 'ASME B31G Remaining\nPressure Calculation', group: 'check' },
 
         // Verified Decisions (Green)
-        { id: 41, label: 'Boost Vessel Level\n& Adjust BEP Flow', color: '#43e97b', shape: 'hexagon', group: 'decision', font: { color: '#000', weight: 'bold' } },
-        { id: 42, label: 'Trim Reflux Flow\nFrom 145 to 125 m³/h', color: '#43e97b', shape: 'hexagon', group: 'decision', font: { color: '#000', weight: 'bold' } },
-        { id: 43, label: 'Step-Open Recycle\nLoop by +15%', color: '#43e97b', shape: 'hexagon', group: 'decision', font: { color: '#000', weight: 'bold' } },
-        { id: 44, label: 'De-rate MAOP 20%\nInstall Type-B Sleeve', color: '#43e97b', shape: 'hexagon', group: 'decision', font: { color: '#000', weight: 'bold' } },
+        { id: 41, label: 'Boost Vessel Level\n& Adjust BEP Flow', group: 'decision' },
+        { id: 42, label: 'Trim Reflux Flow\nFrom 145 to 125 m³/h', group: 'decision' },
+        { id: 43, label: 'Step-Open Recycle\nLoop by +15%', group: 'decision' },
+        { id: 44, label: 'De-rate MAOP 20%\nInstall Type-B Sleeve', group: 'decision' },
 
         // Tacit Lessons (Purple)
-        { id: 51, label: 'Lesson: Never infer bearing\nfault from vibration alone', color: '#a29bfe', shape: 'ellipse', group: 'lesson', font: { color: '#000' } },
-        { id: 52, label: 'Lesson: Over-reflux mimics\nreboiler overload', color: '#a29bfe', shape: 'ellipse', group: 'lesson', font: { color: '#000' } }
+        { id: 51, label: 'Lesson: Never infer bearing\nfault from vibration alone', group: 'lesson' },
+        { id: 52, label: 'Lesson: Over-reflux mimics\nreboiler overload', group: 'lesson' }
     ]);
 
     const edges = new vis.DataSet([
-        { from: 1, to: 11, label: 'exhibits', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 11, to: 21, label: 'suggests', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 11, to: 22, label: 'competes with', color: { color: 'rgba(255,255,255,0.3)' }, dashes: true },
-        { from: 21, to: 31, label: 'discriminated by', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 31, to: 41, label: 'leads to safe action', color: { color: '#43e97b' } },
-        { from: 41, to: 51, label: 'yields tacit lesson', color: { color: '#a29bfe' } },
+        { id: 'e1', from: 1, to: 11, label: 'exhibits', color: { color: palette.edgeColor } },
+        { id: 'e2', from: 11, to: 21, label: 'suggests', color: { color: palette.edgeColor } },
+        { id: 'e3', from: 11, to: 22, label: 'competes with', color: { color: palette.edgeColor }, dashes: true },
+        { id: 'e4', from: 21, to: 31, label: 'discriminated by', color: { color: palette.edgeColor } },
+        { id: 'e5', from: 31, to: 41, label: 'leads to safe action', color: { color: '#43e97b' } },
+        { id: 'e6', from: 41, to: 51, label: 'yields tacit lesson', color: { color: '#a29bfe' } },
 
-        { from: 2, to: 12, label: 'exhibits', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 12, to: 23, label: 'suggests', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 12, to: 24, label: 'competes with', color: { color: 'rgba(255,255,255,0.3)' }, dashes: true },
-        { from: 23, to: 32, label: 'discriminated by', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 32, to: 42, label: 'leads to safe action', color: { color: '#43e97b' } },
-        { from: 42, to: 52, label: 'yields tacit lesson', color: { color: '#a29bfe' } },
+        { id: 'e7', from: 2, to: 12, label: 'exhibits', color: { color: palette.edgeColor } },
+        { id: 'e8', from: 12, to: 23, label: 'suggests', color: { color: palette.edgeColor } },
+        { id: 'e9', from: 12, to: 24, label: 'competes with', color: { color: palette.edgeColor }, dashes: true },
+        { id: 'e10', from: 23, to: 32, label: 'discriminated by', color: { color: palette.edgeColor } },
+        { id: 'e11', from: 32, to: 42, label: 'leads to safe action', color: { color: '#43e97b' } },
+        { id: 'e12', from: 42, to: 52, label: 'yields tacit lesson', color: { color: '#a29bfe' } },
 
-        { from: 3, to: 13, label: 'triggers', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 13, to: 25, label: 'suggests', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 25, to: 43, label: 'leads to safe action', color: { color: '#43e97b' } },
+        { id: 'e13', from: 3, to: 13, label: 'triggers', color: { color: palette.edgeColor } },
+        { id: 'e14', from: 13, to: 25, label: 'suggests', color: { color: palette.edgeColor } },
+        { id: 'e15', from: 25, to: 43, label: 'leads to safe action', color: { color: '#43e97b' } },
 
-        { from: 4, to: 14, label: 'reveals', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 14, to: 33, label: 'mandates', color: { color: 'rgba(255,255,255,0.3)' } },
-        { from: 33, to: 44, label: 'leads to remediation', color: { color: '#43e97b' } }
+        { id: 'e16', from: 4, to: 14, label: 'reveals', color: { color: palette.edgeColor } },
+        { id: 'e17', from: 14, to: 33, label: 'mandates', color: { color: palette.edgeColor } },
+        { id: 'e18', from: 33, to: 44, label: 'leads to remediation', color: { color: '#43e97b' } }
     ]);
+
+    graphNodesData = nodes;
+    graphEdgesData = edges;
 
     const data = { nodes, edges };
     const options = {
-        nodes: { margin: 10, borderWidth: 2, shadow: true },
+        nodes: { margin: 10, borderWidth: 2, shadow: true, font: { size: 13, face: 'Inter' } },
+        groups: {
+            useDefaultGroups: false,
+            asset: {
+                shape: 'box',
+                color: { background: '#00d4ff', border: '#0284c7', highlight: { background: '#38bdf8', border: '#0369a1' } },
+                font: { color: '#040914', face: 'Inter', bold: true, size: 13 }
+            },
+            signal: {
+                shape: 'ellipse',
+                color: { background: '#ff6b6b', border: '#dc2626', highlight: { background: '#f87171', border: '#b91c1c' } },
+                font: { color: '#ffffff', face: 'Inter', bold: true, size: 13 }
+            },
+            hypothesis: {
+                shape: 'box',
+                shapeProperties: { borderDashes: [5, 3], borderRadius: 6 },
+                color: { background: '#f9ca24', border: '#d97706', highlight: { background: '#fde047', border: '#b45309' } },
+                font: { color: '#040914', face: 'Inter', bold: true, size: 13 }
+            },
+            check: {
+                shape: 'box',
+                color: { background: '#4ecdc4', border: '#0d9488', highlight: { background: '#5eead4', border: '#0f766e' } },
+                font: { color: '#040914', face: 'Inter', bold: true, size: 13 }
+            },
+            decision: {
+                shape: 'box',
+                shapeProperties: { borderRadius: 10 },
+                color: { background: '#43e97b', border: '#059669', highlight: { background: '#6ee7b7', border: '#047857' } },
+                font: { color: '#040914', face: 'Inter', bold: true, size: 13 }
+            },
+            lesson: {
+                shape: 'ellipse',
+                color: { background: '#a29bfe', border: '#6d28d9', highlight: { background: '#c4b5fd', border: '#5b21b6' } },
+                font: { color: '#040914', face: 'Inter', bold: true, size: 13 }
+            }
+        },
         edges: {
             arrows: { to: { enabled: true, scaleFactor: 0.8 } },
-            font: { size: 10, color: '#94a3b8', face: 'Inter' },
-            smooth: { type: 'continuous' }
+            font: { size: 11, color: palette.edgeLabel, strokeWidth: 4, strokeColor: palette.edgeStroke, face: 'Inter', align: 'horizontal' },
+            smooth: { type: 'cubicBezier', forceDirection: 'horizontal', roundness: 0.35 }
         },
-        physics: {
-            barnesHut: { gravitationalConstant: -2800, springLength: 140, springConstant: 0.04 }
+        layout: {
+            hierarchical: {
+                enabled: true,
+                direction: 'LR',
+                sortMethod: 'directed',
+                levelSeparation: 245,
+                nodeSpacing: 78,
+                treeSpacing: 95,
+                blockShifting: true,
+                edgeMinimization: true
+            }
         },
+        physics: false,
         interaction: { hover: true, tooltipDelay: 200 }
     };
 
     networkGraph = new vis.Network(container, data, options);
+    setTimeout(() => {
+        if (networkGraph) networkGraph.fit({ animation: false });
+    }, 60);
 
     networkGraph.on('click', params => {
         if (params.nodes.length > 0) {
@@ -2529,7 +2609,7 @@ function handleCoachSend() {
 
     setTimeout(() => {
         const lower = userText.toLowerCase();
-        let reply = "That is an important plant operational question. Remember our signature diagnostic probe: *What observation or discriminating check would make you change your working hypothesis?* Could you specify which asset and telemetry parameters you are evaluating?";
+        let reply = "That is an important plant operational question. Remember our signature diagnostic probe: <em>What observation or discriminating check would make you change your working hypothesis?</em> Could you specify which asset and telemetry parameters you are evaluating?";
 
         if (lower.includes('unit normal') || lower.includes('fail') || lower.includes('handover')) {
             reply = COACH_RESPONSES.unitNormal;
@@ -2566,10 +2646,17 @@ function renderCrossShiftRadar() {
     const canvas = document.getElementById('skillsRadarChart');
     if (!canvas) return;
 
+    const isNormal = document.body.classList.contains('theme-normal');
+    const gridColor = isNormal ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.08)';
+    const labelColor = isNormal ? '#1e293b' : '#f1f5f9';
+
     if (radarChart) {
         radarChart.data.datasets[0].data = appState.skillsShiftA;
         radarChart.data.datasets[1].data = appState.skillsShiftB;
         radarChart.data.datasets[2].data = appState.skillsShiftC;
+        radarChart.options.scales.r.angleLines.color = gridColor;
+        radarChart.options.scales.r.grid.color = gridColor;
+        radarChart.options.scales.r.pointLabels.color = labelColor;
         radarChart.update();
     } else {
         const ctx = canvas.getContext('2d');
@@ -2608,11 +2695,12 @@ function renderCrossShiftRadar() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: { padding: 12 },
                 scales: {
                     r: {
-                        angleLines: { color: 'rgba(255, 255, 255, 0.08)' },
-                        grid: { color: 'rgba(255, 255, 255, 0.08)' },
-                        pointLabels: { color: '#f1f5f9', font: { family: 'Inter', size: 10, weight: '600' } },
+                        angleLines: { color: gridColor },
+                        grid: { color: gridColor },
+                        pointLabels: { color: labelColor, font: { family: 'Inter', size: 11, weight: '600' } },
                         ticks: { display: false, min: 40, max: 100 }
                     }
                 },
@@ -2727,7 +2815,7 @@ const DEMO_STEPS = [
     {
         heading: "Step 3: Tracing the 'WHY' in the Experience Graph",
         content: `
-            <p><strong>Context & Reasoning:</strong> "Standard systems log *what* happened, but never *why*. Our Experience Graph connects the asset, sensor signals, competing hypotheses, discriminating checks, and verified lessons."</p>
+            <p><strong>Context &amp; Reasoning:</strong> "Standard systems log <em>what</em> happened, but never <em>why</em>. Our Experience Graph connects the asset, sensor signals, competing hypotheses, discriminating checks, and verified lessons."</p>
             <div style="background:rgba(0,212,255,0.08); border-left:3px solid #00d4ff; padding:10px 14px; border-radius:6px; margin-top:12px; font-size:0.82rem;">
                 <strong>Demo Action:</strong> Showing the complete reasoning chain for P-101 Pump Cavitation.
             </div>
@@ -2921,6 +3009,21 @@ function initAccessibilityControls() {
         });
     }
 
+    // Keep --banner-height synced when top banner wraps on narrower viewports or Hindi mode
+    const bannerEl = document.querySelector('.pitch-banner');
+    const syncBannerHeight = () => {
+        if (!bannerEl) return;
+        const h = bannerEl.offsetHeight;
+        if (h > 0) {
+            document.documentElement.style.setProperty('--banner-height', `${h}px`);
+        }
+    };
+    if (bannerEl && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(syncBannerHeight).observe(bannerEl);
+    }
+    window.addEventListener('resize', syncBannerHeight);
+    syncBannerHeight();
+
     // Equipment Selector Chips in Simple View
     document.querySelectorAll('.simple-chip').forEach(chip => {
         chip.addEventListener('click', () => {
@@ -3023,6 +3126,25 @@ function setTheme(theme, silent = false) {
         }
     }
     localStorage.setItem('expertflow_theme', theme);
+
+    if (radarChart) {
+        renderCrossShiftRadar();
+    }
+    if (networkGraph && graphEdgesData) {
+        const palette = getGraphThemePalette();
+        const edgeFont = { size: 11, color: palette.edgeLabel, strokeWidth: 4, strokeColor: palette.edgeStroke, face: 'Inter', align: 'horizontal' };
+        networkGraph.setOptions({
+            edges: { font: edgeFont }
+        });
+        graphEdgesData.forEach(edge => {
+            const updateObj = { id: edge.id, font: edgeFont };
+            if (!edge.id || !['e5', 'e6', 'e11', 'e12', 'e15', 'e18'].includes(edge.id)) {
+                updateObj.color = { color: palette.edgeColor };
+            }
+            graphEdgesData.update(updateObj);
+        });
+        networkGraph.redraw();
+    }
 }
 
 function adjustFontScale(delta) {
@@ -3182,10 +3304,12 @@ function applyTranslations(lang) {
     if (ackBtn && !appState.handoverAcknowledged) ackBtn.innerHTML = t.signoff.ackBtn;
 
     // Gate modal
+    const unitCodeMap = { pump: 'P-101', column: 'C-201', compressor: 'K-301', pipeline: 'PL-400' };
+    const unitCode = unitCodeMap[appState.activeUnitKey] || 'P-101';
     const gateTitle = document.getElementById('gateModalHeaderTitle');
     if (gateTitle) gateTitle.innerText = t.gate.modalTitle;
     const gateSub = document.getElementById('gateModalHeaderSub');
-    if (gateSub) gateSub.innerText = t.gate.modalSub;
+    if (gateSub) gateSub.innerText = t.gate.modalSub.replace('{unit}', unitCode);
     const dwellTitle = document.getElementById('dwellTitleText');
     if (dwellTitle) dwellTitle.innerText = t.gate.dwellTitle;
     const part1T = document.getElementById('gatePart1Title');
@@ -3246,6 +3370,128 @@ function applyTranslations(lang) {
 
     if (appState.viewMode === 'simple') {
         renderSimpleOperatorView(appState.activeUnitKey);
+    }
+
+    applySectionI18n(lang);
+}
+
+const _i18nOriginals = new Map();
+function setTranslatedHtml(el, hiHtml, lang) {
+    if (!el) return;
+    if (!_i18nOriginals.has(el)) {
+        _i18nOriginals.set(el, el.innerHTML);
+    }
+    el.innerHTML = lang === 'hi' ? hiHtml : _i18nOriginals.get(el);
+}
+
+function applySectionI18n(lang) {
+    // Executive Overview
+    const ov = document.getElementById('section-overview');
+    if (ov) {
+        setTranslatedHtml(ov.querySelector('.section-header-compact h1'), 'शिफ्ट हैंडओवर एवं दक्षता अंतराल', lang);
+        setTranslatedHtml(ov.querySelector('.section-header-compact .section-sub'), 'खतरनाक "यूनिट नॉर्मल" लॉगबुक प्रवृत्ति को समाप्त करना और सभी शिफ्टों में एकसमान परिचालन अनुशासन स्थापित करना', lang);
+        const kpis = ov.querySelectorAll('.header-actions .kpi-pill');
+        setTranslatedHtml(kpis[0], '<i class="fas fa-shield-halved"></i> 100% संरचित सत्यापन', lang);
+        setTranslatedHtml(kpis[1], '<i class="fas fa-arrows-split-up-and-left"></i> क्रॉस-शिफ्ट समानता', lang);
+
+        const pillars = ov.querySelectorAll('.pillar-card');
+        const hiPillars = [
+            ['संरचित अनुभव हैंडओवर', 'अस्पष्ट "यूनिट नॉर्मल" प्रविष्टियों को 5 अनिवार्य खंडों से बदलता है: <strong>सामान्य स्थिति, विचलन, प्रेक्षण, की गई कार्रवाइयां और निगरानी बिंदु</strong>।', 'हैंडओवर मॉड्यूल खोलें <i class="fas fa-arrow-right"></i>'],
+            ['अनुभव ग्राफ द्वारा संदर्भ और तर्क', 'पारंपरिक लॉग केवल <em>क्या</em> हुआ लिखते हैं, <em>क्यों</em> नहीं। यह ग्राफ उपकरण, संकेत, परिकल्पनाएं, जांच और सत्यापित सीख को जोड़ता है।', 'तर्क ग्राफ देखें <i class="fas fa-arrow-right"></i>'],
+            ['सभी शिफ्टों में मानकीकृत दक्षता', '<strong>10× परिदृश्य अभ्यास</strong>, एआई कोच और <strong>1-पेज मेंटर ब्रीफ</strong> से शिफ्ट A, B व C के बीच निर्णय अंतर को समाप्त करता है।', 'क्रॉस-शिफ्ट रडार देखें <i class="fas fa-arrow-right"></i>']
+        ];
+        pillars.forEach((card, i) => {
+            if (!hiPillars[i]) return;
+            setTranslatedHtml(card.querySelector('h3'), hiPillars[i][0], lang);
+            setTranslatedHtml(card.querySelector('p'), hiPillars[i][1], lang);
+            setTranslatedHtml(card.querySelector('.pillar-cta'), hiPillars[i][2], lang);
+        });
+
+        const stats = ov.querySelectorAll('.stat-card');
+        const hiStats = [
+            ['"यूनिट नॉर्मल" चूक', 'अस्पष्ट प्रविष्टियों के स्थान पर 5-खंड प्रमाण'],
+            ['सूक्ष्म संकेत पकड़ दर', 'ध्वनि, तापमान व कंपन संकेत दर्ज'],
+            ['अंतर-शिफ्ट एकरूपता', 'शिफ्ट A / B / C निर्णय समानता सूचकांक'],
+            ['लक्षित मेंटरिंग ब्रीफ', 'पूर्व-निदान शिफ्ट कोचिंग सत्र']
+        ];
+        stats.forEach((card, i) => {
+            if (!hiStats[i]) return;
+            setTranslatedHtml(card.querySelector('.stat-label'), hiStats[i][0], lang);
+            setTranslatedHtml(card.querySelector('.stat-meta'), hiStats[i][1], lang);
+        });
+
+        const prob = ov.querySelector('.problem-card');
+        if (prob) {
+            setTranslatedHtml(prob.querySelector('.card-title-row h3'), '<i class="fas fa-triangle-exclamation text-danger"></i> औद्योगिक समस्या: हैंडओवर क्यों विफल होते हैं', lang);
+            setTranslatedHtml(prob.querySelector('.tag-danger'), 'वर्तमान उद्योग स्थिति', lang);
+            const items = prob.querySelectorAll('.comparison-item');
+            const hiBad = [
+                ['"यूनिट नॉर्मल" लॉगबुक जाल:', 'ऑपरेटर केवल 3 शब्द लिखते हैं और 5% बाईपास बदलाव या हल्की आवाज़ जैसे महत्वपूर्ण संकेत छोड़ देते हैं।'],
+                ['तर्क की कमी ("क्या" बिना "क्यों" के):', 'आने वाली शिफ्ट को थ्रॉटल वाल्व या बंद अलार्म दिखता है, पर यह नहीं पता होता कि पिछली शिफ्ट ने ऐसा <em>क्यों</em> किया।'],
+                ['असमान प्रशिक्षण व शिफ्ट अंतर:', 'शिफ्ट A में अनुभवी विशेषज्ञ होते हैं, जबकि रात्रि शिफ्ट C में नए ऑपरेटरों के कारण ट्रिप का जोखिम अधिक रहता है।']
+            ];
+            items.forEach((item, i) => {
+                if (!hiBad[i]) return;
+                setTranslatedHtml(item.querySelector('strong'), hiBad[i][0], lang);
+                setTranslatedHtml(item.querySelector('span'), hiBad[i][1], lang);
+            });
+        }
+
+        const sol = ov.querySelector('.solution-card');
+        if (sol) {
+            setTranslatedHtml(sol.querySelector('.card-title-row h3'), '<i class="fas fa-circle-check text-success"></i> ExpertFlow समाधान: 3 एकीकृत स्तंभ', lang);
+            setTranslatedHtml(sol.querySelector('.tag-accent'), 'संरचित कार्यप्रणाली', lang);
+            const items = sol.querySelectorAll('.comparison-item');
+            const hiGood = [
+                ['अनिवार्य 5-खंड हैंडओवर इंजन:', 'सामान्य आधार रेखा, विचलन, सूक्ष्म प्रेक्षण, की गई कार्रवाइयां और सक्रिय निगरानी बिंदुओं का स्पष्ट रिकॉर्ड सुनिश्चित करता है।'],
+                ['अनुभव ग्राफ तर्क श्रृंखला:', 'आने वाली शिफ्ट किसी भी कार्रवाई पर क्लिक करके उसके पीछे के संकेत, विकल्प और सत्यापित कारण देख सकती है।'],
+                ['क्रॉस-शिफ्ट मानकीकृत दक्षता:', 'परिदृश्य सिम्युलेटर + एआई कोच + स्वचालित 1-पेज मेंटर ब्रीफ सभी शिफ्टों में समान निर्णय गुणवत्ता सुनिश्चित करते हैं।']
+            ];
+            items.forEach((item, i) => {
+                if (!hiGood[i]) return;
+                setTranslatedHtml(item.querySelector('strong'), hiGood[i][0], lang);
+                setTranslatedHtml(item.querySelector('span'), hiGood[i][1], lang);
+            });
+        }
+    }
+
+    // Shift A Operator Console & Handover Controls
+    const ho = document.getElementById('section-handover');
+    if (ho) {
+        setTranslatedHtml(ho.querySelector('.section-header-compact h1'), '1. संरचित अनुभव हैंडओवर इंजन', lang);
+        setTranslatedHtml(ho.querySelector('.section-header-compact .section-sub'), 'अस्पष्ट मौखिक नोट्स और "यूनिट नॉर्मल" चूक को मानकीकृत 5-खंड परिचालन मॉडल से बदलना', lang);
+        setTranslatedHtml(document.getElementById('btnModeOperatorConsole'), '<i class="fas fa-pen-to-square"></i> शिफ्ट A ऑपरेटर कंसोल (लॉग बनाएं)', lang);
+        setTranslatedHtml(document.getElementById('btnModeReviewCanvas'), '<i class="fas fa-clipboard-check"></i> शिफ्ट B समीक्षा व हस्ताक्षर', lang);
+        setTranslatedHtml(document.getElementById('btnToggleLogMode'), '<i class="fas fa-code-compare"></i> अस्पष्ट लॉग तुलना प्रदर्शन', lang);
+
+        const oc = document.getElementById('operatorConsoleCard');
+        if (oc) {
+            setTranslatedHtml(oc.querySelector('.role-badge'), '<i class="fas fa-user-gear"></i> शिफ्ट A लीड ऑपरेटर कार्यक्षेत्र', lang);
+            setTranslatedHtml(oc.querySelector('.console-title-wrap h2'), 'आउटगोइंग हैंडओवर लॉग बनाएं और हस्ताक्षर करें (शिफ्ट A: 06:00 – 14:00)', lang);
+            setTranslatedHtml(oc.querySelector('.console-sub'), 'आउटगोइंग ऑपरेटर के रूप में <strong>OISD-GDN-166 एवं OSHA PSM</strong> के तहत एक स्पष्ट रिकॉर्ड बनाना अनिवार्य है। नीचे दिए गए सभी 5 खंड <strong>अनिवार्य हैं</strong>।', lang);
+            setTranslatedHtml(document.getElementById('btnFillVagueSample'), '<i class="fas fa-bug text-danger"></i> "यूनिट नॉर्मल" अस्वीकृति जांचें', lang);
+            setTranslatedHtml(document.getElementById('btnFillVerifiedSample'), '<i class="fas fa-magic text-accent"></i> ऑपरेटर ड्राफ्ट लोड करें', lang);
+            setTranslatedHtml(oc.querySelector('.console-unit-select-row label'), '<i class="fas fa-industry text-accent"></i> <strong>लक्षित संयंत्र इकाई / उपकरण:</strong>', lang);
+
+            const blocks = oc.querySelectorAll('.operator-input-block');
+            const hiBlocks = [
+                ['<i class="fas fa-asterisk"></i> अनिवार्य खंड 1', '<i class="fas fa-gauge text-accent"></i> सामान्य परिचालन आधार रेखा', 'सत्यापित संख्यात्मक पैरामीटर और थ्रूपुट दर्ज करें। यह खाली नहीं रह सकता।'],
+                ['<i class="fas fa-asterisk"></i> अनिवार्य खंड 2', '<i class="fas fa-arrows-split-up-and-left text-warning"></i> विचलन, ओवरराइड और अस्थायी सेटपॉइंट बदलाव', 'प्रत्येक मैनुअल ट्रिम, बाईपास वाल्व % या सेटपॉइंट बदलाव दर्ज करें।'],
+                ['<i class="fas fa-asterisk"></i> अनिवार्य खंड 3', '<i class="fas fa-eye text-purple"></i> सूक्ष्म प्रेक्षण और कमजोर संवेदी संकेत', 'असामान्य ध्वनि, कंपन बदलाव, झाग या गंध जैसे शुरुआती संकेत दर्ज करें।'],
+                ['<i class="fas fa-asterisk"></i> अनिवार्य खंड 4', '<i class="fas fa-wrench text-success"></i> की गई कार्रवाइयां और नैदानिक कारण', 'स्पष्ट करें कि आपने क्या समायोजन किया और उसके पीछे का इंजीनियरिंग कारण क्या था।'],
+                ['<i class="fas fa-asterisk"></i> अनिवार्य खंड 5', '<i class="fas fa-bell text-danger"></i> शिफ्ट B के लिए निगरानी बिंदु व सुरक्षा सीमाएं', 'निगरानी के लिए मुख्य ट्रेंड, अनसुलझी जांच और OISD ट्रिप सीमाएं बताएं।']
+            ];
+            blocks.forEach((b, i) => {
+                if (!hiBlocks[i]) return;
+                setTranslatedHtml(b.querySelector('.req-badge'), hiBlocks[i][0], lang);
+                setTranslatedHtml(b.querySelector('h4'), hiBlocks[i][1], lang);
+                setTranslatedHtml(b.querySelector('.input-instruction'), hiBlocks[i][2], lang);
+            });
+
+            setTranslatedHtml(oc.querySelector('.submit-info span'), 'हस्ताक्षरकर्ता: <strong>लीड ऑपरेटर आर. वर्मा (शिफ्ट A) • बैज #IOCL-8821</strong>', lang);
+            setTranslatedHtml(document.getElementById('btnResetOperatorForm'), '<i class="fas fa-rotate-left"></i> फॉर्म साफ़ करें', lang);
+            setTranslatedHtml(document.getElementById('btnSubmitOperatorHandover'), '<i class="fas fa-stamp"></i> एआई ऑडिट चलाएं व शिफ्ट A लॉग हस्ताक्षर करें', lang);
+        }
     }
 }
 
