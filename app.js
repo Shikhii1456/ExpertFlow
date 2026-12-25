@@ -2182,6 +2182,10 @@ function initExperienceGraph() {
             const filter = chip.getAttribute('data-filter');
             if (filter === 'all') {
                 nodes.forEach(n => nodes.update({ id: n.id, hidden: false }));
+            } else if (filter === 'hypothesis') {
+                nodes.forEach(n => nodes.update({ id: n.id, hidden: !['hypothesis', 'check'].includes(n.group) }));
+            } else if (filter === 'decision') {
+                nodes.forEach(n => nodes.update({ id: n.id, hidden: !['decision', 'lesson'].includes(n.group) }));
             } else {
                 nodes.forEach(n => nodes.update({ id: n.id, hidden: n.group !== filter }));
             }
@@ -2204,11 +2208,16 @@ function highlightGraphAsset(assetId) {
 }
 
 function updateReasoningTracePanel(nodeId, nodeData) {
-    const caseId = (nodeId <= 4) ? nodeId : (nodeId % 10 || 1);
+    const isSyncedPnid = typeof nodeId === 'string' && nodeId.startsWith('pnid_');
+    const caseId = isSyncedPnid
+        ? (nodeData && nodeData.caseId ? nodeData.caseId : 1)
+        : ((nodeId <= 4) ? nodeId : (nodeId % 10 || 1));
     const trace = GRAPH_REASONING_CASES[caseId] || GRAPH_REASONING_CASES[1];
 
-    document.getElementById('topicBadge').innerText = nodeData ? nodeData.group.toUpperCase() : 'REASONING TRACE';
-    document.getElementById('topicTitle').innerText = nodeData ? nodeData.label.replace('\n', ' — ') : 'Diagnostic Logic Trace';
+    document.getElementById('topicBadge').innerText = isSyncedPnid
+        ? `P&ID ${(nodeData.pnidType || 'TAG').toUpperCase()}`
+        : (nodeData ? nodeData.group.toUpperCase() : 'REASONING TRACE');
+    document.getElementById('topicTitle').innerText = nodeData ? nodeData.label.replace(/\n/g, ' — ') : 'Diagnostic Logic Trace';
 
     document.getElementById('traceAsset').innerText = trace.asset;
     document.getElementById('traceSignals').innerText = trace.signals;
@@ -3145,6 +3154,9 @@ function setTheme(theme, silent = false) {
         });
         networkGraph.redraw();
     }
+    if (typeof updatePnidGraphTheme === 'function') {
+        updatePnidGraphTheme();
+    }
 }
 
 function adjustFontScale(delta) {
@@ -3493,6 +3505,1195 @@ function applySectionI18n(lang) {
             setTranslatedHtml(document.getElementById('btnSubmitOperatorHandover'), '<i class="fas fa-stamp"></i> एआई ऑडिट चलाएं व शिफ्ट A लॉग हस्ताक्षर करें', lang);
         }
     }
+
+    // Graph & P&ID Studio headings
+    setTranslatedHtml(document.getElementById('graphSectionHeading'), '2. अनुभव ग्राफ एवं P&amp;ID नॉलेज ग्राफ', lang);
+    setTranslatedHtml(document.getElementById('graphSectionSub'), 'भौतिक उपकरण और P&amp;ID टोपोलॉजी को शिफ्ट हैंडओवर के तर्क ("क्यों") से जोड़ना', lang);
+    setTranslatedHtml(document.getElementById('lblGraphModeReasoning'), 'अनुभव ग्राफ', lang);
+    setTranslatedHtml(document.getElementById('lblGraphModePnid'), 'P&amp;ID → नॉलेज ग्राफ', lang);
+    setTranslatedHtml(document.getElementById('lblUploadPnid'), 'P&amp;ID अपलोड करें', lang);
+    setTranslatedHtml(document.getElementById('lblConvertPnid'), 'नॉलेज ग्राफ में बदलें', lang);
+    setTranslatedHtml(document.getElementById('lblSyncPnid'), 'अनुभव ग्राफ से जोड़ें', lang);
+}
+
+// ==========================================================================
+// 9.7 P&ID -> KNOWLEDGE GRAPH CONVERTER & TOPOLOGY SYNC ENGINE
+// ==========================================================================
+
+const PNID_LIBRARY = {
+    pump: {
+        unitKey: 'pump',
+        caseId: 1,
+        drawingNo: 'P&ID-CDU-101-R3',
+        title: 'P-101 Heavy Naphtha Booster Pump Loop',
+        nodes: [
+            { id: 'V-101', type: 'equipment', label: 'Suction Drum (Heavy Naphtha)', spec: 'Level 48% (Target 60%) • 78°C' },
+            { id: 'STR-101', type: 'equipment', label: 'Y-Type Suction Strainer', spec: 'DP 0.42 bar (Check > 0.6 bar)' },
+            { id: 'P-101', type: 'equipment', label: 'Booster Pump (Duty)', spec: '850 m³/h • 14.2 kg/cm² • NPSHa 3.4m' },
+            { id: 'P-101B', type: 'equipment', label: 'Standby Booster Pump', spec: 'Auto-cutover on Vib > 6.5 mm/s' },
+            { id: 'FV-101', type: 'valve', label: 'Discharge Control Valve', spec: 'Throttled -8% toward BEP' },
+            { id: 'LIC-101', type: 'instrument', label: 'Drum Level Controller', spec: 'Raised +1.2m static head' },
+            { id: 'TT-101', type: 'instrument', label: 'Suction Fluid Temp TX', spec: '78°C (+4°C) • Limit < 82°C' },
+            { id: 'PDI-101', type: 'instrument', label: 'Strainer Diff Pressure', spec: '0.42 bar (Normal 0.15 bar)' },
+            { id: 'VT-101', type: 'safety', label: 'Casing Vibration TX', spec: '4.6 mm/s • Trip > 6.5 mm/s' },
+            { id: 'TT-102', type: 'instrument', label: 'Bearing Housing Temp TX', spec: '52°C Normal (Alarm 75°C)' }
+        ],
+        edges: [
+            { from: 'V-101', to: 'STR-101', rel: 'FEEDS', line: 'process' },
+            { from: 'STR-101', to: 'P-101', rel: 'FEEDS', line: 'process' },
+            { from: 'P-101', to: 'FV-101', rel: 'FEEDS', line: 'process' },
+            { from: 'P-101B', to: 'P-101', rel: 'BACKS_UP', line: 'process' },
+            { from: 'LIC-101', to: 'V-101', rel: 'MONITORS', line: 'signal' },
+            { from: 'PDI-101', to: 'STR-101', rel: 'MEASURES', line: 'signal' },
+            { from: 'TT-101', to: 'P-101', rel: 'MONITORS', line: 'signal' },
+            { from: 'TT-102', to: 'P-101', rel: 'MONITORS', line: 'signal' },
+            { from: 'VT-101', to: 'P-101B', rel: 'PROTECTS', line: 'interlock' },
+            { from: 'VT-101', to: 'P-101', rel: 'MONITORS', line: 'interlock' },
+            { from: 'LIC-101', to: 'FV-101', rel: 'CONTROLS', line: 'signal' }
+        ],
+        svg: `<svg viewBox="0 0 680 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="P-101 Booster Pump Loop P&amp;ID">
+            <defs>
+                <marker id="arrP" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#38bdf8"/></marker>
+                <marker id="arrSig" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="#f9ca24"/></marker>
+            </defs>
+            <path class="pnid-grid-line" d="M0 70H680M0 140H680M0 210H680M0 280H680M110 0V350M220 0V350M330 0V350M440 0V350M550 0V350"/>
+            <text class="pnid-txt-title" x="16" y="24">CDU HEAVY NAPHTHA BOOSTER LOOP • P&amp;ID-CDU-101-R3</text>
+            <!-- Process piping -->
+            <path class="pnid-pipe" d="M126 165 H198" marker-end="url(#arrP)"/>
+            <path class="pnid-pipe" d="M258 165 H332" marker-end="url(#arrP)"/>
+            <path class="pnid-pipe" d="M398 165 H498" marker-end="url(#arrP)"/>
+            <path class="pnid-pipe" d="M558 165 H650" marker-end="url(#arrP)"/>
+            <text class="pnid-txt-sm" x="615" y="154">To Unit</text>
+            <path class="pnid-pipe-alt" d="M295 165 V272 H332 M398 272 H460 V165"/>
+            <!-- Signal lines -->
+            <path class="pnid-sig" d="M88 92 V112"/>
+            <path class="pnid-sig" d="M116 70 H528 V142" marker-end="url(#arrSig)"/>
+            <path class="pnid-sig" d="M228 96 V142"/>
+            <path class="pnid-sig" d="M286 96 L342 146"/>
+            <path class="pnid-sig" d="M365 92 V132"/>
+            <path class="pnid-sig" d="M446 96 L388 148"/>
+            <path class="pnid-sig" d="M446 96 V272 H398" marker-end="url(#arrSig)"/>
+            <!-- V-101 Suction Drum -->
+            <g class="pnid-svg-node" data-tag="V-101">
+                <rect class="pnid-shape-bg" x="50" y="112" width="76" height="106" rx="28"/>
+                <line x1="52" y1="172" x2="124" y2="172" stroke="#38bdf8" stroke-dasharray="3 2" opacity="0.65"/>
+                <text class="pnid-txt" x="88" y="156">V-101</text>
+                <text class="pnid-txt-sm" x="88" y="190">48% Lvl</text>
+            </g>
+            <!-- STR-101 Strainer -->
+            <g class="pnid-svg-node" data-tag="STR-101">
+                <rect class="pnid-shape-bg" x="198" y="142" width="60" height="46" rx="6"/>
+                <line x1="210" y1="146" x2="246" y2="184" stroke="#38bdf8" stroke-dasharray="3 2"/>
+                <text class="pnid-txt" x="228" y="169">STR-101</text>
+            </g>
+            <!-- P-101 Duty Pump -->
+            <g class="pnid-svg-node" data-tag="P-101">
+                <circle class="pnid-shape-bg" cx="365" cy="165" r="33"/>
+                <polygon points="354,151 384,165 354,179" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <text class="pnid-txt" x="365" y="213">P-101</text>
+            </g>
+            <!-- P-101B Standby Pump -->
+            <g class="pnid-svg-node" data-tag="P-101B">
+                <circle class="pnid-shape-bg" cx="365" cy="272" r="30"/>
+                <polygon points="355,260 382,272 355,284" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <text class="pnid-txt" x="365" y="317">P-101B</text>
+                <text class="pnid-txt-sm" x="365" y="330">Standby</text>
+            </g>
+            <!-- FV-101 Control Valve -->
+            <g class="pnid-svg-node" data-tag="FV-101">
+                <polygon class="pnid-valve-bg" points="498,147 528,165 498,183"/>
+                <polygon class="pnid-valve-bg" points="558,147 528,165 558,183"/>
+                <rect class="pnid-valve-bg" x="515" y="132" width="26" height="14" rx="3"/>
+                <line x1="528" y1="146" x2="528" y2="165" stroke="#43e97b" stroke-width="2"/>
+                <text class="pnid-txt" x="528" y="200">FV-101</text>
+                <text class="pnid-txt-sm" x="528" y="213">-8% Trim</text>
+            </g>
+            <!-- Instruments -->
+            <g class="pnid-svg-node" data-tag="LIC-101">
+                <circle class="pnid-inst-bg" cx="88" cy="70" r="24"/>
+                <line x1="65" y1="70" x2="111" y2="70" stroke="#f9ca24" stroke-width="1"/>
+                <text class="pnid-txt" x="88" y="67">LIC</text><text class="pnid-txt" x="88" y="81">101</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="PDI-101">
+                <circle class="pnid-inst-bg" cx="228" cy="72" r="24"/>
+                <line x1="205" y1="72" x2="251" y2="72" stroke="#f9ca24" stroke-width="1"/>
+                <text class="pnid-txt" x="228" y="69">PDI</text><text class="pnid-txt" x="228" y="83">101</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="TT-101">
+                <circle class="pnid-inst-bg" cx="290" cy="72" r="22"/>
+                <text class="pnid-txt" x="290" y="69">TT</text><text class="pnid-txt" x="290" y="83">101</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="TT-102">
+                <circle class="pnid-inst-bg" cx="365" cy="70" r="22"/>
+                <text class="pnid-txt" x="365" y="67">TT</text><text class="pnid-txt" x="365" y="81">102</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="VT-101">
+                <circle class="pnid-safe-bg" cx="446" cy="72" r="24"/>
+                <line x1="423" y1="72" x2="469" y2="72" stroke="#ff6b6b" stroke-width="1"/>
+                <text class="pnid-txt" x="446" y="69">VT</text><text class="pnid-txt" x="446" y="83">101</text>
+            </g>
+        </svg>`
+    },
+    column: {
+        unitKey: 'column',
+        caseId: 2,
+        drawingNo: 'P&ID-AVU-201-R2',
+        title: 'C-201 Atmospheric Column Overhead Loop',
+        nodes: [
+            { id: 'C-201', type: 'equipment', label: 'Atmospheric Distillation Column', spec: '42 Trays • 1,200 m³/h • 1.45 kg/cm²' },
+            { id: 'E-201', type: 'equipment', label: 'Overhead Condenser', spec: 'Condenses top vapor • 42°C reflux' },
+            { id: 'V-201', type: 'equipment', label: 'Reflux Accumulator Drum', spec: 'Level oscillating ±15%' },
+            { id: 'P-201', type: 'equipment', label: 'Top Reflux Pump', spec: '145 → 125 m³/h trim' },
+            { id: 'FCV-201', type: 'valve', label: 'Reflux Flow Control Valve', spec: 'Manual override 145 m³/h' },
+            { id: 'PDI-201', type: 'instrument', label: 'Column Overhead DP', spec: '395 mmWC • Limit < 430 mmWC' },
+            { id: 'TI-201', type: 'instrument', label: 'Reflux Temp Indicator', spec: '42°C subcooled (choking risk)' },
+            { id: 'PIC-201', type: 'instrument', label: 'Top Pressure Controller', spec: '1.45 kg/cm² steady' },
+            { id: 'PSV-201', type: 'safety', label: 'Flare Relief Valve', spec: 'OISD-108 Trip 2.8 kg/cm²' }
+        ],
+        edges: [
+            { from: 'C-201', to: 'E-201', rel: 'FEEDS', line: 'process' },
+            { from: 'E-201', to: 'V-201', rel: 'FEEDS', line: 'process' },
+            { from: 'V-201', to: 'P-201', rel: 'FEEDS', line: 'process' },
+            { from: 'P-201', to: 'FCV-201', rel: 'FEEDS', line: 'process' },
+            { from: 'FCV-201', to: 'C-201', rel: 'RECYCLES_TO', line: 'process' },
+            { from: 'PDI-201', to: 'C-201', rel: 'MEASURES', line: 'signal' },
+            { from: 'TI-201', to: 'E-201', rel: 'MONITORS', line: 'signal' },
+            { from: 'PIC-201', to: 'C-201', rel: 'MONITORS', line: 'signal' },
+            { from: 'PIC-201', to: 'PSV-201', rel: 'PROTECTS', line: 'interlock' },
+            { from: 'PSV-201', to: 'C-201', rel: 'PROTECTS', line: 'interlock' }
+        ],
+        svg: `<svg viewBox="0 0 680 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="C-201 Column Overhead P&amp;ID">
+            <defs>
+                <marker id="arrP2" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#38bdf8"/></marker>
+            </defs>
+            <path class="pnid-grid-line" d="M0 70H680M0 140H680M0 210H680M0 280H680M110 0V350M220 0V350M330 0V350M440 0V350M550 0V350"/>
+            <text class="pnid-txt-title" x="16" y="24">ATMOSPHERIC COLUMN C-201 OVERHEAD • P&amp;ID-AVU-201-R2</text>
+            <path class="pnid-pipe" d="M110 88 V66 H252" marker-end="url(#arrP2)"/>
+            <path class="pnid-pipe" d="M312 66 H398 V142" marker-end="url(#arrP2)"/>
+            <path class="pnid-pipe" d="M438 190 H484" marker-end="url(#arrP2)"/>
+            <path class="pnid-pipe" d="M510 216 V266 H338" marker-end="url(#arrP2)"/>
+            <path class="pnid-pipe" d="M278 266 H148" marker-end="url(#arrP2)"/>
+            <path class="pnid-sig" d="M168 156 H148"/>
+            <path class="pnid-sig" d="M282 118 V92"/>
+            <path class="pnid-sig" d="M558 88 V66 H190"/>
+            <g class="pnid-svg-node" data-tag="C-201">
+                <rect class="pnid-shape-bg" x="72" y="88" width="76" height="224" rx="28"/>
+                <line x1="80" y1="145" x2="140" y2="145" stroke="#38bdf8" stroke-dasharray="4 3"/>
+                <line x1="80" y1="195" x2="140" y2="195" stroke="#38bdf8" stroke-dasharray="4 3"/>
+                <line x1="80" y1="245" x2="140" y2="245" stroke="#38bdf8" stroke-dasharray="4 3"/>
+                <text class="pnid-txt" x="110" y="176">C-201</text>
+                <text class="pnid-txt-sm" x="110" y="218">42 Trays</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="E-201">
+                <circle class="pnid-shape-bg" cx="282" cy="66" r="28"/>
+                <path d="M262 66 L274 52 L288 80 L302 66" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <text class="pnid-txt" x="282" y="110">E-201</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="V-201">
+                <rect class="pnid-shape-bg" x="358" y="142" width="80" height="96" rx="24"/>
+                <text class="pnid-txt" x="398" y="186">V-201</text>
+                <text class="pnid-txt-sm" x="398" y="202">Reflux Drum</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="P-201">
+                <circle class="pnid-shape-bg" cx="510" cy="190" r="26"/>
+                <polygon points="501,179 524,190 501,201" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <text class="pnid-txt" x="510" y="232">P-201</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="FCV-201">
+                <polygon class="pnid-valve-bg" points="278,248 308,266 278,284"/>
+                <polygon class="pnid-valve-bg" points="338,248 308,266 338,284"/>
+                <text class="pnid-txt" x="308" y="302">FCV-201</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="PDI-201">
+                <circle class="pnid-inst-bg" cx="204" cy="164" r="23"/>
+                <text class="pnid-txt" x="204" y="161">PDI</text><text class="pnid-txt" x="204" y="175">201</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="TI-201">
+                <circle class="pnid-inst-bg" cx="282" cy="164" r="22"/>
+                <text class="pnid-txt" x="282" y="161">TI</text><text class="pnid-txt" x="282" y="175">201</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="PIC-201">
+                <circle class="pnid-inst-bg" cx="558" cy="112" r="23"/>
+                <text class="pnid-txt" x="558" y="109">PIC</text><text class="pnid-txt" x="558" y="123">201</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="PSV-201">
+                <polygon class="pnid-safe-bg" points="602,94 638,112 602,130"/>
+                <text class="pnid-txt" x="620" y="148">PSV-201</text>
+                <text class="pnid-txt-sm" x="620" y="161">To Flare</text>
+            </g>
+        </svg>`
+    },
+    compressor: {
+        unitKey: 'compressor',
+        caseId: 3,
+        drawingNo: 'P&ID-FCC-301-R4',
+        title: 'K-301 Wet Gas Compressor Anti-Surge Loop',
+        nodes: [
+            { id: 'V-301', type: 'equipment', label: 'Suction KO Drum', spec: 'Boot level 68% • drain every 30 min' },
+            { id: 'K-301', type: 'equipment', label: 'Wet Gas Compressor', spec: '54,000 kg/h • 14.8 bar • 6,800 RPM' },
+            { id: 'E-301', type: 'equipment', label: 'Interstage Cooler', spec: 'Outlet 44°C (Normal)' },
+            { id: 'ASV-301', type: 'valve', label: 'Anti-Surge Recycle Valve', spec: 'Bias +8% (+15% on drop)' },
+            { id: 'FT-301', type: 'instrument', label: 'Suction Mass Flow TX', spec: 'Dropped -22% during swing' },
+            { id: 'PT-301', type: 'instrument', label: 'Discharge Pressure TX', spec: '14.8 bar ± 0.3 flutter' },
+            { id: 'LIC-301', type: 'instrument', label: 'KO Boot Level Controller', spec: 'Liquid slug prevention' },
+            { id: 'SIC-301', type: 'instrument', label: 'Turbine Governor Control', spec: '6,800 RPM (Rated 7,200)' },
+            { id: 'XV-301', type: 'safety', label: 'API 670 Emergency Trip', spec: '3 surges in 10s → trip' }
+        ],
+        edges: [
+            { from: 'V-301', to: 'K-301', rel: 'FEEDS', line: 'process' },
+            { from: 'K-301', to: 'E-301', rel: 'FEEDS', line: 'process' },
+            { from: 'E-301', to: 'ASV-301', rel: 'FEEDS', line: 'process' },
+            { from: 'ASV-301', to: 'V-301', rel: 'RECYCLES_TO', line: 'process' },
+            { from: 'LIC-301', to: 'V-301', rel: 'MONITORS', line: 'signal' },
+            { from: 'FT-301', to: 'ASV-301', rel: 'CONTROLS', line: 'signal' },
+            { from: 'PT-301', to: 'K-301', rel: 'MONITORS', line: 'signal' },
+            { from: 'SIC-301', to: 'K-301', rel: 'CONTROLS', line: 'signal' },
+            { from: 'XV-301', to: 'K-301', rel: 'PROTECTS', line: 'interlock' }
+        ],
+        svg: `<svg viewBox="0 0 680 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="K-301 Compressor Anti-Surge P&amp;ID">
+            <defs>
+                <marker id="arrP3" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#38bdf8"/></marker>
+            </defs>
+            <path class="pnid-grid-line" d="M0 70H680M0 140H680M0 210H680M0 280H680M110 0V350M220 0V350M330 0V350M440 0V350M550 0V350"/>
+            <text class="pnid-txt-title" x="16" y="24">FCC WET GAS COMPRESSOR K-301 • P&amp;ID-FCC-301-R4</text>
+            <path class="pnid-pipe" d="M126 170 H276" marker-end="url(#arrP3)"/>
+            <path class="pnid-pipe" d="M362 170 H488" marker-end="url(#arrP3)"/>
+            <path class="pnid-pipe" d="M548 170 H646" marker-end="url(#arrP3)"/>
+            <path class="pnid-pipe-alt" d="M578 170 V272 H360 M300 272 H88 V226" marker-end="url(#arrP3)"/>
+            <path class="pnid-sig" d="M88 92 V116"/>
+            <path class="pnid-sig" d="M202 96 V170"/>
+            <path class="pnid-sig" d="M318 96 V140"/>
+            <path class="pnid-sig" d="M412 96 V170"/>
+            <g class="pnid-svg-node" data-tag="V-301">
+                <rect class="pnid-shape-bg" x="50" y="116" width="76" height="110" rx="28"/>
+                <text class="pnid-txt" x="88" y="168">V-301</text>
+                <text class="pnid-txt-sm" x="88" y="184">KO Drum</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="K-301">
+                <polygon class="pnid-shape-bg" points="276,136 362,150 362,190 276,204"/>
+                <text class="pnid-txt" x="319" y="174">K-301</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="E-301">
+                <circle class="pnid-shape-bg" cx="518" cy="170" r="29"/>
+                <path d="M498 170 L510 156 L524 184 L538 170" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <text class="pnid-txt" x="518" y="214">E-301</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="ASV-301">
+                <polygon class="pnid-valve-bg" points="300,254 330,272 300,290"/>
+                <polygon class="pnid-valve-bg" points="360,254 330,272 360,290"/>
+                <text class="pnid-txt" x="330" y="308">ASV-301</text>
+                <text class="pnid-txt-sm" x="330" y="321">Hot Recycle</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="LIC-301">
+                <circle class="pnid-inst-bg" cx="88" cy="70" r="22"/>
+                <text class="pnid-txt" x="88" y="67">LIC</text><text class="pnid-txt" x="88" y="81">301</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="FT-301">
+                <circle class="pnid-inst-bg" cx="202" cy="72" r="22"/>
+                <text class="pnid-txt" x="202" y="69">FT</text><text class="pnid-txt" x="202" y="83">301</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="SIC-301">
+                <circle class="pnid-inst-bg" cx="318" cy="72" r="22"/>
+                <text class="pnid-txt" x="318" y="69">SIC</text><text class="pnid-txt" x="318" y="83">301</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="PT-301">
+                <circle class="pnid-inst-bg" cx="412" cy="72" r="22"/>
+                <text class="pnid-txt" x="412" y="69">PT</text><text class="pnid-txt" x="412" y="83">301</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="XV-301">
+                <rect class="pnid-safe-bg" x="478" y="50" width="84" height="40" rx="8"/>
+                <text class="pnid-txt" x="520" y="67">XV-301</text>
+                <text class="pnid-txt-sm" x="520" y="81">API 670 Trip</text>
+            </g>
+        </svg>`
+    },
+    pipeline: {
+        unitKey: 'pipeline',
+        caseId: 4,
+        drawingNo: 'P&ID-PL-400-R1',
+        title: 'PL-400 Interstate Crude Trunkline Segment',
+        nodes: [
+            { id: 'P-401', type: 'equipment', label: 'Pipeline Booster Station', spec: 'De-rated 68 bar (MAOP 80 bar)' },
+            { id: 'MP-142', type: 'system', label: 'Wall-Loss Anomaly Zone', spec: 'ILI 80% pit depth (9.6mm / 12mm)' },
+            { id: 'MOV-401', type: 'valve', label: 'Mainline Isolation Valve', spec: 'Motor-operated block valve' },
+            { id: 'PT-401A', type: 'instrument', label: 'Pressure TX A (Dual Avg)', spec: '68.0 bar • Limit < 70 bar' },
+            { id: 'PT-401B', type: 'instrument', label: 'Pressure TX B (Offset 0.4b)', spec: 'Dual sensor averaging active' },
+            { id: 'CP-401', type: 'instrument', label: 'Cathodic Protection Rectifier', spec: '-0.85 V vs Cu/CuSO4' },
+            { id: 'SCADA-CPM', type: 'safety', label: 'Mass-Balance Leak Detection', spec: 'OISD-141 Continuous High Alert' }
+        ],
+        edges: [
+            { from: 'P-401', to: 'MP-142', rel: 'FEEDS', line: 'process' },
+            { from: 'MP-142', to: 'MOV-401', rel: 'FEEDS', line: 'process' },
+            { from: 'PT-401A', to: 'P-401', rel: 'MONITORS', line: 'signal' },
+            { from: 'PT-401B', to: 'MP-142', rel: 'MONITORS', line: 'signal' },
+            { from: 'CP-401', to: 'MP-142', rel: 'PROTECTS', line: 'signal' },
+            { from: 'SCADA-CPM', to: 'MOV-401', rel: 'PROTECTS', line: 'interlock' },
+            { from: 'SCADA-CPM', to: 'MP-142', rel: 'MONITORS', line: 'interlock' }
+        ],
+        svg: `<svg viewBox="0 0 680 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PL-400 Trunkline Integrity P&amp;ID">
+            <defs>
+                <marker id="arrP4" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#38bdf8"/></marker>
+            </defs>
+            <path class="pnid-grid-line" d="M0 70H680M0 140H680M0 210H680M0 280H680M110 0V350M220 0V350M330 0V350M440 0V350M550 0V350"/>
+            <text class="pnid-txt-title" x="16" y="24">INTERSTATE CRUDE PIPELINE PL-400 • P&amp;ID-PL-400-R1</text>
+            <path class="pnid-pipe" d="M138 175 H266" marker-end="url(#arrP4)"/>
+            <path class="pnid-pipe" d="M398 175 H498" marker-end="url(#arrP4)"/>
+            <path class="pnid-pipe" d="M558 175 H646" marker-end="url(#arrP4)"/>
+            <path class="pnid-sig" d="M104 96 V142"/>
+            <path class="pnid-sig" d="M332 96 V148"/>
+            <path class="pnid-sig" d="M332 252 V202"/>
+            <path class="pnid-sig" d="M528 96 V150"/>
+            <g class="pnid-svg-node" data-tag="P-401">
+                <circle class="pnid-shape-bg" cx="104" cy="175" r="34"/>
+                <polygon points="93,161 124,175 93,189" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                <text class="pnid-txt" x="104" y="226">P-401</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="MP-142">
+                <rect class="pnid-sys-bg" x="266" y="148" width="132" height="54" rx="10"/>
+                <text class="pnid-txt" x="332" y="171">MP-142.6</text>
+                <text class="pnid-txt-sm" x="332" y="187">80% Wall Loss Pit</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="MOV-401">
+                <polygon class="pnid-valve-bg" points="498,157 528,175 498,193"/>
+                <polygon class="pnid-valve-bg" points="558,157 528,175 558,193"/>
+                <rect class="pnid-valve-bg" x="515" y="142" width="26" height="14" rx="3"/>
+                <text class="pnid-txt" x="528" y="210">MOV-401</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="PT-401A">
+                <circle class="pnid-inst-bg" cx="104" cy="72" r="24"/>
+                <text class="pnid-txt" x="104" y="69">PT</text><text class="pnid-txt" x="104" y="83">401A</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="PT-401B">
+                <circle class="pnid-inst-bg" cx="332" cy="72" r="24"/>
+                <text class="pnid-txt" x="332" y="69">PT</text><text class="pnid-txt" x="332" y="83">401B</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="CP-401">
+                <rect class="pnid-inst-bg" x="282" y="252" width="100" height="44" rx="8"/>
+                <text class="pnid-txt" x="332" y="271">CP-401</text>
+                <text class="pnid-txt-sm" x="332" y="285">-0.85 V Rectifier</text>
+            </g>
+            <g class="pnid-svg-node" data-tag="SCADA-CPM">
+                <rect class="pnid-safe-bg" x="470" y="50" width="116" height="44" rx="8"/>
+                <text class="pnid-txt" x="528" y="69">SCADA-CPM</text>
+                <text class="pnid-txt-sm" x="528" y="83">Leak Detection</text>
+            </g>
+        </svg>`
+    }
+};
+
+let pnidState = {
+    activeUnitKey: 'pump',
+    drawingNo: 'P&ID-CDU-101-R3',
+    title: 'P-101 Heavy Naphtha Booster Pump Loop',
+    caseId: 1,
+    nodes: [],
+    edges: [],
+    selectedTag: 'P-101',
+    filter: 'all',
+    uploadedPreviewUrl: null,
+    exportFormat: 'cypher',
+    syncedOverlayIds: []
+};
+
+let pnidNetworkGraph = null;
+let pnidGraphNodesData = null;
+let pnidGraphEdgesData = null;
+
+function escapeHtmlSafe(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function classifyIsaTag(tag) {
+    const t = tag.toUpperCase();
+    if (/^(PSV|PRV|XV|SDV|SIS|ESD|SCADA)/.test(t)) return 'safety';
+    if (/^(FV|FCV|LCV|PCV|TCV|MOV|ASV|HV|BV|CV)/.test(t)) return 'valve';
+    if (/^(TI|TT|TE|TIC|PI|PT|PE|PIC|PDI|PDIT|FI|FT|FIC|LI|LT|LIC|VT|VI|SI|SIC|AI|AT|CP)/.test(t)) return 'instrument';
+    if (/^(MP|LN|LINE|PIPE|HDR)/.test(t)) return 'system';
+    return 'equipment';
+}
+
+function getPnidNodeGroupStyle() {
+    return {
+        useDefaultGroups: false,
+        equipment: {
+            shape: 'box',
+            color: { background: '#00d4ff', border: '#0284c7', highlight: { background: '#38bdf8', border: '#0369a1' } },
+            font: { color: '#040914', face: 'JetBrains Mono', bold: true, size: 12 }
+        },
+        instrument: {
+            shape: 'ellipse',
+            color: { background: '#f9ca24', border: '#d97706', highlight: { background: '#fde047', border: '#b45309' } },
+            font: { color: '#040914', face: 'JetBrains Mono', bold: true, size: 11 }
+        },
+        valve: {
+            shape: 'box',
+            shapeProperties: { borderRadius: 10 },
+            color: { background: '#43e97b', border: '#059669', highlight: { background: '#6ee7b7', border: '#047857' } },
+            font: { color: '#040914', face: 'JetBrains Mono', bold: true, size: 11 }
+        },
+        safety: {
+            shape: 'box',
+            shapeProperties: { borderRadius: 4 },
+            color: { background: '#ff6b6b', border: '#dc2626', highlight: { background: '#f87171', border: '#b91c1c' } },
+            font: { color: '#ffffff', face: 'JetBrains Mono', bold: true, size: 11 }
+        },
+        system: {
+            shape: 'ellipse',
+            color: { background: '#a29bfe', border: '#6d28d9', highlight: { background: '#c4b5fd', border: '#5b21b6' } },
+            font: { color: '#040914', face: 'JetBrains Mono', bold: true, size: 11 }
+        }
+    };
+}
+
+function initPnidStudio() {
+    const btnReasoning = document.getElementById('btnGraphModeReasoning');
+    const btnPnid = document.getElementById('btnGraphModePnid');
+    const btnJumpPnid = document.getElementById('btnJumpToPnid');
+    const expWrap = document.getElementById('experienceGraphWrapper');
+    const pnidWrap = document.getElementById('pnidStudioContainer');
+
+    const switchGraphTab = (mode) => {
+        const isPnid = mode === 'pnid';
+        if (btnReasoning) btnReasoning.classList.toggle('active', !isPnid);
+        if (btnPnid) btnPnid.classList.toggle('active', isPnid);
+        if (expWrap) expWrap.style.display = isPnid ? 'none' : 'block';
+        if (pnidWrap) pnidWrap.style.display = isPnid ? 'block' : 'none';
+        if (isPnid) {
+            setTimeout(() => {
+                renderPnidKnowledgeGraph();
+                if (pnidNetworkGraph) pnidNetworkGraph.fit({ animation: false });
+            }, 60);
+        } else if (networkGraph) {
+            setTimeout(() => networkGraph.fit({ animation: false }), 60);
+        }
+    };
+
+    if (btnReasoning) btnReasoning.addEventListener('click', () => switchGraphTab('reasoning'));
+    if (btnPnid) btnPnid.addEventListener('click', () => switchGraphTab('pnid'));
+    if (btnJumpPnid) btnJumpPnid.addEventListener('click', () => switchGraphTab('pnid'));
+
+    // Built-in P&ID preset buttons
+    document.querySelectorAll('[data-pnid-unit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const unitKey = btn.getAttribute('data-pnid-unit');
+            document.querySelectorAll('[data-pnid-unit]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            loadPnidPreset(unitKey);
+        });
+    });
+
+    // File upload
+    const btnUpload = document.getElementById('btnUploadPnid');
+    const fileInput = document.getElementById('pnidFileInput');
+    if (btnUpload && fileInput) {
+        btnUpload.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handlePnidFileUpload);
+    }
+
+    // Convert button
+    const btnConvert = document.getElementById('btnConvertPnidToKg');
+    if (btnConvert) btnConvert.addEventListener('click', () => runPnidConversionPipeline(true));
+
+    // Sync to Experience Graph
+    const btnSync = document.getElementById('btnSyncPnidToExperience');
+    if (btnSync) btnSync.addEventListener('click', () => {
+        syncActivePnidToExperienceGraph();
+        switchGraphTab('reasoning');
+    });
+
+    const btnRemoveOverlay = document.getElementById('btnRemovePnidOverlay');
+    if (btnRemoveOverlay) btnRemoveOverlay.addEventListener('click', removePnidOverlayFromExperience);
+
+    // Filter chips inside P&ID KG card
+    document.querySelectorAll('[data-pnid-filter]').forEach(chip => {
+        chip.addEventListener('click', () => {
+            document.querySelectorAll('[data-pnid-filter]').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            pnidState.filter = chip.getAttribute('data-pnid-filter') || 'all';
+            applyPnidGraphFilter();
+        });
+    });
+
+    // Inspector jump to linked Experience Graph reasoning
+    const btnLinkedCase = document.getElementById('btnOpenLinkedCase');
+    if (btnLinkedCase) {
+        btnLinkedCase.addEventListener('click', () => {
+            switchGraphTab('reasoning');
+            highlightGraphAsset(pnidState.caseId || 1);
+        });
+    }
+
+    // Add node / edge buttons
+    const btnAddNode = document.getElementById('btnAddPnidNode');
+    if (btnAddNode) btnAddNode.addEventListener('click', handleAddPnidNode);
+    const btnAddEdge = document.getElementById('btnAddPnidEdge');
+    if (btnAddEdge) btnAddEdge.addEventListener('click', handleAddPnidEdge);
+
+    // Export buttons
+    const btnJson = document.getElementById('btnExportPnidJson');
+    const btnCypher = document.getElementById('btnExportPnidCypher');
+    const btnCopy = document.getElementById('btnCopyPnidExport');
+    const btnDownload = document.getElementById('btnDownloadPnidExport');
+    const btnCloseExp = document.getElementById('btnClosePnidExport');
+
+    if (btnJson) btnJson.addEventListener('click', () => openPnidExportPanel('json'));
+    if (btnCypher) btnCypher.addEventListener('click', () => openPnidExportPanel('cypher'));
+    if (btnCloseExp) btnCloseExp.addEventListener('click', () => {
+        const panel = document.getElementById('pnidExportPanel');
+        if (panel) panel.style.display = 'none';
+    });
+    if (btnCopy) btnCopy.addEventListener('click', () => {
+        const code = document.getElementById('pnidExportCode')?.textContent || '';
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(code).then(() => showToast('Copied Knowledge Graph export to clipboard.', 'success')).catch(() => showToast('Select and copy from the preview box.', 'info'));
+        }
+    });
+    if (btnDownload) btnDownload.addEventListener('click', downloadPnidExport);
+
+    // Load initial preset (pump)
+    loadPnidPreset('pump', true);
+}
+
+function loadPnidPreset(unitKey, silent = false) {
+    const preset = PNID_LIBRARY[unitKey] || PNID_LIBRARY.pump;
+    if (pnidState.uploadedPreviewUrl) {
+        URL.revokeObjectURL(pnidState.uploadedPreviewUrl);
+        pnidState.uploadedPreviewUrl = null;
+    }
+
+    pnidState.activeUnitKey = preset.unitKey;
+    pnidState.drawingNo = preset.drawingNo;
+    pnidState.title = preset.title;
+    pnidState.caseId = preset.caseId;
+    pnidState.nodes = preset.nodes.map(n => ({ ...n }));
+    pnidState.edges = preset.edges.map(e => ({ ...e }));
+    pnidState.selectedTag = preset.nodes[0]?.id || '';
+    pnidState.filter = 'all';
+
+    document.querySelectorAll('[data-pnid-filter]').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-pnid-filter') === 'all');
+    });
+
+    const titleEl = document.getElementById('pnidDrawingTitle');
+    const metaEl = document.getElementById('pnidDrawingMeta');
+    const badgeEl = document.getElementById('pnidDrawingBadge');
+    const vp = document.getElementById('pnidSvgViewport');
+
+    if (titleEl) titleEl.innerText = preset.title;
+    if (metaEl) metaEl.innerText = `DWG: ${preset.drawingNo}`;
+    if (badgeEl) badgeEl.innerText = 'ISA-5.1 SCHEMATIC';
+
+    if (vp) {
+        vp.innerHTML = preset.svg;
+        vp.querySelectorAll('.pnid-svg-node').forEach(g => {
+            g.addEventListener('click', () => {
+                const tag = g.getAttribute('data-tag');
+                if (tag) selectPnidTag(tag, true);
+            });
+        });
+    }
+
+    renderPnidTables();
+    updatePnidPipelineMeta();
+    renderPnidKnowledgeGraph();
+    if (pnidState.selectedTag) selectPnidTag(pnidState.selectedTag, false);
+    if (!silent) {
+        showToast(`Loaded ${preset.drawingNo} (${preset.nodes.length} ISA-5.1 tags, ${preset.edges.length} connections).`, 'info');
+    }
+}
+
+function handlePnidFileUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const ext = file.name.split('.').pop().toLowerCase();
+    const titleEl = document.getElementById('pnidDrawingTitle');
+    const metaEl = document.getElementById('pnidDrawingMeta');
+    const badgeEl = document.getElementById('pnidDrawingBadge');
+    const vp = document.getElementById('pnidSvgViewport');
+    const note = document.getElementById('pnidSourceNote');
+
+    if (pnidState.uploadedPreviewUrl) {
+        URL.revokeObjectURL(pnidState.uploadedPreviewUrl);
+        pnidState.uploadedPreviewUrl = null;
+    }
+
+    document.querySelectorAll('[data-pnid-unit]').forEach(b => b.classList.remove('active'));
+    pnidState.drawingNo = `UPLOAD-${file.name}`;
+    pnidState.title = file.name;
+    if (titleEl) titleEl.innerText = file.name;
+    if (metaEl) metaEl.innerText = `Local File • ${ext.toUpperCase()}`;
+
+    if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
+        const objUrl = URL.createObjectURL(file);
+        pnidState.uploadedPreviewUrl = objUrl;
+        if (badgeEl) badgeEl.innerText = 'UPLOADED IMAGE (AIR-GAPPED)';
+        if (vp) {
+            vp.innerHTML = `<img class="pnid-uploaded-img" src="${objUrl}" alt="${escapeHtmlSafe(file.name)}">`;
+        }
+        if (note) {
+            note.innerHTML = '<i class="fas fa-circle-info text-warning"></i><span><strong>Local Air-Gapped Mode:</strong> Raster image loaded for visual reference only (no cloud OCR called). Confirm or add ISA-5.1 tags &amp; connections in the table below, then click <strong>Convert to Knowledge Graph</strong>.</span>';
+        }
+        const details = document.getElementById('pnidEditorDetails');
+        if (details) details.open = true;
+        showToast('Image loaded locally. Confirm or add ISA-5.1 tags below to build the Knowledge Graph.', 'warning');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        const content = String(reader.result || '');
+        if (ext === 'json') {
+            try {
+                const parsed = JSON.parse(content);
+                const rawNodes = parsed.nodes || parsed.tags || [];
+                const rawEdges = parsed.edges || parsed.connections || [];
+                pnidState.nodes = rawNodes.map(n => ({
+                    id: String(n.id || n.tag || '').trim(),
+                    type: n.type || classifyIsaTag(String(n.id || n.tag || '')),
+                    label: String(n.label || n.name || n.id || ''),
+                    spec: String(n.spec || n.limit || '')
+                })).filter(n => n.id);
+                pnidState.edges = rawEdges.map(e => ({
+                    from: String(e.from || e.source || '').trim(),
+                    to: String(e.to || e.target || '').trim(),
+                    rel: String(e.rel || e.relation || 'FEEDS').toUpperCase(),
+                    line: e.line || 'process'
+                })).filter(e => e.from && e.to);
+                if (badgeEl) badgeEl.innerText = 'PARSED JSON SCHEMA';
+                if (vp) vp.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-secondary);"><i class="fas fa-file-code text-accent" style="font-size:2rem; margin-bottom:10px;"></i><div><strong>${escapeHtmlSafe(file.name)}</strong></div><div style="font-size:0.8rem; margin-top:4px;">Parsed ${pnidState.nodes.length} tags and ${pnidState.edges.length} relationships deterministically.</div></div>`;
+                runPnidConversionPipeline(true);
+            } catch (err) {
+                showToast('Could not parse JSON P&ID schema: invalid JSON syntax.', 'danger');
+            }
+        } else if (ext === 'svg') {
+            const objUrl = URL.createObjectURL(file);
+            pnidState.uploadedPreviewUrl = objUrl;
+            if (badgeEl) badgeEl.innerText = 'PARSED SVG P&ID';
+            if (vp) vp.innerHTML = `<img class="pnid-uploaded-img" src="${objUrl}" alt="${escapeHtmlSafe(file.name)}">`;
+            extractTagsFromSvgText(content);
+            runPnidConversionPipeline(true);
+        } else {
+            extractTagsFromPlainText(content);
+            if (badgeEl) badgeEl.innerText = `PARSED ${ext.toUpperCase()} TAG LIST`;
+            if (vp) vp.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-secondary);"><i class="fas fa-file-lines text-accent" style="font-size:2rem; margin-bottom:10px;"></i><div><strong>${escapeHtmlSafe(file.name)}</strong></div><div style="font-size:0.8rem; margin-top:4px;">Extracted ${pnidState.nodes.length} ISA-5.1 tags and ${pnidState.edges.length} relationships.</div></div>`;
+            runPnidConversionPipeline(true);
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+function extractTagsFromSvgText(svgText) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svgText, 'image/svg+xml');
+    const tagRegex = /\b(?:SCADA-CPM|[A-Z]{1,4}-\d{2,4}[A-Z]?)\b/g;
+    const foundTags = new Set();
+    const edges = [];
+
+    doc.querySelectorAll('[data-tag]').forEach(el => {
+        const tag = el.getAttribute('data-tag')?.trim().toUpperCase();
+        if (tag) foundTags.add(tag);
+    });
+    doc.querySelectorAll('text, title').forEach(el => {
+        const matches = (el.textContent || '').toUpperCase().match(tagRegex);
+        if (matches) matches.forEach(m => foundTags.add(m));
+    });
+    doc.querySelectorAll('[data-from][data-to]').forEach(el => {
+        const from = el.getAttribute('data-from').trim().toUpperCase();
+        const to = el.getAttribute('data-to').trim().toUpperCase();
+        if (from && to) {
+            foundTags.add(from);
+            foundTags.add(to);
+            edges.push({ from, to, rel: (el.getAttribute('data-rel') || 'FEEDS').toUpperCase(), line: el.getAttribute('data-line') || 'process' });
+        }
+    });
+
+    const nodeArr = [...foundTags].map(id => {
+        const type = classifyIsaTag(id);
+        return { id, type, label: `Extracted ${type}: ${id}`, spec: 'Parsed from uploaded SVG' };
+    });
+
+    if (edges.length === 0 && nodeArr.length > 1) {
+        const anchor = nodeArr.find(n => n.type === 'equipment') || nodeArr[0];
+        nodeArr.forEach(n => {
+            if (n.id === anchor.id) return;
+            const rel = n.type === 'safety' ? 'PROTECTS' : (n.type === 'instrument' ? 'MONITORS' : 'FEEDS');
+            const line = n.type === 'safety' ? 'interlock' : (n.type === 'instrument' ? 'signal' : 'process');
+            edges.push({ from: n.type === 'equipment' ? anchor.id : n.id, to: n.type === 'equipment' ? n.id : anchor.id, rel, line });
+        });
+    }
+
+    if (nodeArr.length > 0) {
+        pnidState.nodes = nodeArr;
+        pnidState.edges = edges;
+        pnidState.selectedTag = nodeArr[0].id;
+    } else {
+        showToast('No ISA-5.1 tags detected in SVG text—add tags manually in the table below.', 'warning');
+    }
+}
+
+function extractTagsFromPlainText(text) {
+    const tagRegex = /\b(?:SCADA-CPM|[A-Z]{1,4}-\d{2,4}[A-Z]?)\b/g;
+    const foundTags = new Set();
+    const edges = [];
+
+    text.split(/\r?\n/).forEach(rawLine => {
+        const line = rawLine.trim();
+        if (!line) return;
+        const arrowMatch = line.match(/^([A-Za-z0-9-]+)\s*(?:->|→|,)\s*(?:([A-Za-z_]+)\s*(?:->|→|,)\s*)?([A-Za-z0-9-]+)/);
+        if (arrowMatch && /\d/.test(arrowMatch[1]) && /\d/.test(arrowMatch[3])) {
+            const from = arrowMatch[1].toUpperCase();
+            const rel = (arrowMatch[2] || 'FEEDS').toUpperCase();
+            const to = arrowMatch[3].toUpperCase();
+            foundTags.add(from);
+            foundTags.add(to);
+            edges.push({ from, to, rel, line: rel === 'PROTECTS' ? 'interlock' : (rel === 'MONITORS' || rel === 'MEASURES' ? 'signal' : 'process') });
+            return;
+        }
+        const matches = line.toUpperCase().match(tagRegex);
+        if (matches) matches.forEach(m => foundTags.add(m));
+    });
+
+    const nodeArr = [...foundTags].map(id => {
+        const type = classifyIsaTag(id);
+        return { id, type, label: `Extracted ${type}: ${id}`, spec: 'Parsed from uploaded file' };
+    });
+
+    if (nodeArr.length > 0) {
+        pnidState.nodes = nodeArr;
+        pnidState.edges = edges;
+        pnidState.selectedTag = nodeArr[0].id;
+    }
+}
+
+function updatePnidPipelineMeta() {
+    const s2 = document.getElementById('pnidStage2Meta');
+    const s3 = document.getElementById('pnidStage3Meta');
+    const s4 = document.getElementById('pnidStage4Meta');
+    const counts = document.getElementById('pnidEditorCounts');
+
+    if (s2) s2.innerText = `${pnidState.nodes.length} tags detected`;
+    if (s3) s3.innerText = `${pnidState.edges.length} edges mapped`;
+    if (s4) s4.innerText = `${pnidState.nodes.length}N / ${pnidState.edges.length}E graph ready`;
+    if (counts) counts.innerText = `${pnidState.nodes.length} tags • ${pnidState.edges.length} relationships`;
+}
+
+function runPnidConversionPipeline(announce = false) {
+    const stages = [...document.querySelectorAll('#pnidPipelineStrip .pnid-stage')];
+    stages.forEach(s => { s.classList.remove('active', 'processing'); });
+    stages.forEach((s, idx) => {
+        setTimeout(() => {
+            s.classList.add('processing');
+            setTimeout(() => {
+                s.classList.remove('processing');
+                s.classList.add('active');
+            }, 140);
+        }, idx * 120);
+    });
+
+    renderPnidTables();
+    updatePnidPipelineMeta();
+    renderPnidKnowledgeGraph();
+    if (pnidState.selectedTag) selectPnidTag(pnidState.selectedTag, false);
+    if (announce) {
+        showToast(`Converted ${pnidState.drawingNo}: ${pnidState.nodes.length} ISA-5.1 nodes & ${pnidState.edges.length} relationships built.`, 'success');
+    }
+}
+
+function renderPnidKnowledgeGraph() {
+    const container = document.getElementById('pnidKnowledgeGraph');
+    if (!container || typeof vis === 'undefined') return;
+
+    const palette = getGraphThemePalette();
+    const nodes = new vis.DataSet(pnidState.nodes.map(n => ({
+        id: n.id,
+        label: n.id,
+        title: `${n.id}: ${n.label}${n.spec ? ' (' + n.spec + ')' : ''}`,
+        group: n.type || 'equipment'
+    })));
+
+    const edges = new vis.DataSet(pnidState.edges.map((e, i) => ({
+        id: `pe_${i}`,
+        from: e.from,
+        to: e.to,
+        label: e.rel,
+        dashes: e.line === 'signal',
+        color: {
+            color: e.line === 'interlock' ? '#ff6b6b' : (e.line === 'signal' ? '#f9ca24' : '#38bdf8')
+        },
+        font: { size: 9, color: palette.edgeLabel, strokeWidth: 3, strokeColor: palette.edgeStroke, face: 'Inter', align: 'horizontal' }
+    })));
+
+    pnidGraphNodesData = nodes;
+    pnidGraphEdgesData = edges;
+
+    const options = {
+        nodes: { margin: 8, borderWidth: 2, shadow: true },
+        groups: getPnidNodeGroupStyle(),
+        edges: {
+            arrows: { to: { enabled: true, scaleFactor: 0.7 } },
+            smooth: { type: 'cubicBezier', forceDirection: 'horizontal', roundness: 0.35 }
+        },
+        layout: {
+            hierarchical: {
+                enabled: true,
+                direction: 'LR',
+                sortMethod: 'hubsize',
+                levelSeparation: 140,
+                nodeSpacing: 75,
+                treeSpacing: 85
+            }
+        },
+        physics: false,
+        interaction: { hover: true, tooltipDelay: 150 }
+    };
+
+    if (pnidNetworkGraph) {
+        pnidNetworkGraph.destroy();
+        pnidNetworkGraph = null;
+    }
+    pnidNetworkGraph = new vis.Network(container, { nodes, edges }, options);
+    pnidNetworkGraph.on('click', params => {
+        if (params.nodes.length > 0) {
+            selectPnidTag(params.nodes[0], false);
+        }
+    });
+
+    applyPnidGraphFilter();
+    setTimeout(() => {
+        if (pnidNetworkGraph) pnidNetworkGraph.fit({ animation: false });
+    }, 50);
+}
+
+function updatePnidGraphTheme() {
+    if (!pnidNetworkGraph || !pnidGraphEdgesData) return;
+    const palette = getGraphThemePalette();
+    pnidGraphEdgesData.forEach(edge => {
+        pnidGraphEdgesData.update({
+            id: edge.id,
+            font: { size: 9, color: palette.edgeLabel, strokeWidth: 3, strokeColor: palette.edgeStroke, face: 'Inter', align: 'horizontal' }
+        });
+    });
+    pnidNetworkGraph.redraw();
+}
+
+function applyPnidGraphFilter() {
+    if (!pnidGraphNodesData) return;
+    const f = pnidState.filter || 'all';
+    pnidGraphNodesData.forEach(n => {
+        pnidGraphNodesData.update({ id: n.id, hidden: f !== 'all' && n.group !== f });
+    });
+    if (pnidNetworkGraph) {
+        setTimeout(() => pnidNetworkGraph.fit({ animation: false }), 40);
+    }
+}
+
+function selectPnidTag(tagId, focusGraph = false) {
+    const node = pnidState.nodes.find(n => n.id === tagId) || pnidState.nodes[0];
+    if (!node) return;
+    pnidState.selectedTag = node.id;
+
+    // Highlight SVG node
+    document.querySelectorAll('#pnidSvgViewport .pnid-svg-node').forEach(g => {
+        g.classList.toggle('selected-tag', g.getAttribute('data-tag') === node.id);
+    });
+
+    // Select in vis-network
+    if (pnidNetworkGraph && pnidGraphNodesData?.get(node.id)) {
+        pnidNetworkGraph.selectNodes([node.id]);
+        if (focusGraph) {
+            pnidNetworkGraph.focus(node.id, { scale: 1.0, animation: { duration: 250, easingFunction: 'easeInOutQuad' } });
+        }
+    }
+
+    // Update Inspector
+    const tagEl = document.getElementById('pnidInspTag');
+    const clsEl = document.getElementById('pnidInspClass');
+    const lblEl = document.getElementById('pnidInspLabel');
+    const specEl = document.getElementById('pnidInspSpec');
+    const relsEl = document.getElementById('pnidInspRels');
+
+    if (tagEl) tagEl.innerText = node.id;
+    if (clsEl) clsEl.innerText = (node.type || 'equipment').toUpperCase();
+    if (lblEl) lblEl.innerText = node.label || node.id;
+    if (specEl) specEl.innerText = node.spec ? `Spec / Limit: ${node.spec}` : 'No operating limit specified.';
+
+    if (relsEl) {
+        const connected = pnidState.edges.filter(e => e.from === node.id || e.to === node.id);
+        relsEl.innerHTML = connected.length > 0
+            ? connected.map(e => `<span class="pnid-rel-chip">${escapeHtmlSafe(e.from)} <strong>${escapeHtmlSafe(e.rel)}</strong> ${escapeHtmlSafe(e.to)}</span>`).join('')
+            : '<span class="pnid-rel-chip">No relationships mapped yet</span>';
+    }
+}
+
+function renderPnidTables() {
+    const nBody = document.getElementById('pnidNodesTableBody');
+    const eBody = document.getElementById('pnidEdgesTableBody');
+
+    if (nBody) {
+        nBody.innerHTML = pnidState.nodes.map((n, idx) => `
+            <tr>
+                <td><strong>${escapeHtmlSafe(n.id)}</strong></td>
+                <td>${escapeHtmlSafe(n.type)}</td>
+                <td>${escapeHtmlSafe(n.label)}</td>
+                <td>${escapeHtmlSafe(n.spec)}</td>
+                <td><button class="pnid-del-btn" type="button" data-del-node="${idx}" title="Remove tag"><i class="fas fa-trash"></i></button></td>
+            </tr>
+        `).join('');
+        nBody.querySelectorAll('[data-del-node]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const i = parseInt(btn.getAttribute('data-del-node'), 10);
+                const removed = pnidState.nodes.splice(i, 1)[0];
+                if (removed) {
+                    pnidState.edges = pnidState.edges.filter(e => e.from !== removed.id && e.to !== removed.id);
+                }
+                runPnidConversionPipeline(false);
+            });
+        });
+    }
+
+    if (eBody) {
+        eBody.innerHTML = pnidState.edges.map((e, idx) => `
+            <tr>
+                <td><strong>${escapeHtmlSafe(e.from)}</strong></td>
+                <td>${escapeHtmlSafe(e.rel)}</td>
+                <td><strong>${escapeHtmlSafe(e.to)}</strong></td>
+                <td>${escapeHtmlSafe(e.line)}</td>
+                <td><button class="pnid-del-btn" type="button" data-del-edge="${idx}" title="Remove connection"><i class="fas fa-trash"></i></button></td>
+            </tr>
+        `).join('');
+        eBody.querySelectorAll('[data-del-edge]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const i = parseInt(btn.getAttribute('data-del-edge'), 10);
+                pnidState.edges.splice(i, 1);
+                runPnidConversionPipeline(false);
+            });
+        });
+    }
+}
+
+function handleAddPnidNode() {
+    const idEl = document.getElementById('newPnidNodeId');
+    const typeEl = document.getElementById('newPnidNodeType');
+    const labelEl = document.getElementById('newPnidNodeLabel');
+    const specEl = document.getElementById('newPnidNodeSpec');
+
+    const id = (idEl?.value || '').trim().toUpperCase();
+    if (!id) {
+        showToast('Enter an ISA-5.1 Tag ID (e.g. TI-103) first.', 'warning');
+        return;
+    }
+    if (pnidState.nodes.some(n => n.id === id)) {
+        showToast(`Tag ${id} already exists in the graph.`, 'warning');
+        return;
+    }
+    pnidState.nodes.push({
+        id,
+        type: typeEl?.value || classifyIsaTag(id),
+        label: (labelEl?.value || '').trim() || id,
+        spec: (specEl?.value || '').trim()
+    });
+    if (idEl) idEl.value = '';
+    if (labelEl) labelEl.value = '';
+    if (specEl) specEl.value = '';
+    pnidState.selectedTag = id;
+    runPnidConversionPipeline(false);
+    showToast(`Added tag ${id} to P&ID Knowledge Graph.`, 'success');
+}
+
+function handleAddPnidEdge() {
+    const fromEl = document.getElementById('newPnidEdgeFrom');
+    const relEl = document.getElementById('newPnidEdgeRel');
+    const toEl = document.getElementById('newPnidEdgeTo');
+    const lineEl = document.getElementById('newPnidEdgeLine');
+
+    const from = (fromEl?.value || '').trim().toUpperCase();
+    const to = (toEl?.value || '').trim().toUpperCase();
+    if (!from || !to) {
+        showToast('Enter both From and To tag IDs.', 'warning');
+        return;
+    }
+    [from, to].forEach(tag => {
+        if (!pnidState.nodes.some(n => n.id === tag)) {
+            pnidState.nodes.push({ id: tag, type: classifyIsaTag(tag), label: tag, spec: '' });
+        }
+    });
+    pnidState.edges.push({
+        from,
+        to,
+        rel: relEl?.value || 'MONITORS',
+        line: lineEl?.value || 'signal'
+    });
+    if (fromEl) fromEl.value = '';
+    if (toEl) toEl.value = '';
+    runPnidConversionPipeline(false);
+    showToast(`Linked ${from} → ${to} in Knowledge Graph.`, 'success');
+}
+
+function syncActivePnidToExperienceGraph() {
+    if (!networkGraph) initExperienceGraph();
+    if (!graphNodesData || !graphEdgesData) return;
+
+    // Remove previous overlay first
+    removePnidOverlayFromExperience(true);
+
+    const palette = getGraphThemePalette();
+    const anchorAssetId = pnidState.caseId || 1;
+    const addedNodeIds = [];
+    const addedEdgeIds = [];
+
+    const colorMap = {
+        equipment: '#00d4ff',
+        instrument: '#f9ca24',
+        valve: '#43e97b',
+        safety: '#ff6b6b',
+        system: '#a29bfe'
+    };
+
+    pnidState.nodes.forEach(n => {
+        const gid = `pnid_${n.id}`;
+        graphNodesData.update({
+            id: gid,
+            label: `${n.id}\n(${n.type})`,
+            group: 'asset',
+            pnidType: n.type,
+            caseId: anchorAssetId,
+            shape: 'box',
+            shapeProperties: { borderDashes: [4, 2], borderRadius: 6 },
+            color: { background: colorMap[n.type] || '#00d4ff', border: '#0f172a' },
+            font: { color: n.type === 'safety' ? '#ffffff' : '#040914', face: 'JetBrains Mono', size: 11, bold: true }
+        });
+        addedNodeIds.push(gid);
+    });
+
+    const edgeFont = { size: 10, color: palette.edgeLabel, strokeWidth: 3, strokeColor: palette.edgeStroke, face: 'Inter', align: 'horizontal' };
+    pnidState.edges.forEach((e, idx) => {
+        const eid = `pnid_e_${idx}`;
+        graphEdgesData.update({
+            id: eid,
+            from: `pnid_${e.from}`,
+            to: `pnid_${e.to}`,
+            label: e.rel,
+            dashes: e.line === 'signal',
+            color: { color: e.line === 'interlock' ? '#ff6b6b' : '#38bdf8' },
+            font: edgeFont
+        });
+        addedEdgeIds.push(eid);
+    });
+
+    // Bridge first matching node to the Experience Graph case anchor
+    const primaryNode = pnidState.nodes.find(n => n.type === 'equipment') || pnidState.nodes[0];
+    if (primaryNode) {
+        const bridgeId = 'pnid_bridge_anchor';
+        graphEdgesData.update({
+            id: bridgeId,
+            from: `pnid_${primaryNode.id}`,
+            to: anchorAssetId,
+            label: 'P&ID topology',
+            dashes: [6, 3],
+            color: { color: '#00d4ff' },
+            font: edgeFont
+        });
+        addedEdgeIds.push(bridgeId);
+    }
+
+    pnidState.syncedOverlayIds = { nodes: addedNodeIds, edges: addedEdgeIds };
+
+    const badge = document.getElementById('experienceSyncBadge');
+    const txt = document.getElementById('experienceSyncText');
+    const resetBtn = document.getElementById('btnRemovePnidOverlay');
+    if (badge) badge.style.display = 'inline-flex';
+    if (txt) txt.innerText = `P&ID Linked: ${pnidState.drawingNo} (${addedNodeIds.length} tags)`;
+    if (resetBtn) resetBtn.style.display = 'inline-flex';
+
+    setTimeout(() => {
+        if (networkGraph) networkGraph.fit({ animation: false });
+    }, 80);
+    showToast(`Linked ${addedNodeIds.length} P&ID tags from ${pnidState.drawingNo} into the Experience Graph!`, 'success');
+}
+
+function removePnidOverlayFromExperience(silent = false) {
+    if (pnidState.syncedOverlayIds && graphNodesData && graphEdgesData) {
+        (pnidState.syncedOverlayIds.edges || []).forEach(id => {
+            if (graphEdgesData.get(id)) graphEdgesData.remove(id);
+        });
+        (pnidState.syncedOverlayIds.nodes || []).forEach(id => {
+            if (graphNodesData.get(id)) graphNodesData.remove(id);
+        });
+    }
+    pnidState.syncedOverlayIds = { nodes: [], edges: [] };
+    const badge = document.getElementById('experienceSyncBadge');
+    const resetBtn = document.getElementById('btnRemovePnidOverlay');
+    if (badge) badge.style.display = 'none';
+    if (resetBtn) resetBtn.style.display = 'none';
+    if (!silent) {
+        if (networkGraph) networkGraph.fit({ animation: false });
+        showToast('Removed P&ID topology overlay from Experience Graph.', 'info');
+    }
+}
+
+function buildPnidExportContent(format) {
+    if (format === 'json') {
+        return JSON.stringify({
+            drawingNo: pnidState.drawingNo,
+            title: pnidState.title,
+            linkedExperienceCaseId: pnidState.caseId,
+            nodes: pnidState.nodes,
+            edges: pnidState.edges
+        }, null, 2);
+    }
+    const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const labelFor = (type) => {
+        const map = { equipment: 'Equipment', instrument: 'Instrument', valve: 'Valve', safety: 'SafetyDevice', system: 'ProcessSystem' };
+        return map[type] || 'Asset';
+    };
+    const lines = [
+        `// ExpertFlow P&ID -> Knowledge Graph Export (${pnidState.drawingNo})`,
+        `// Load into Neo4j Browser or AuraDB`,
+        ''
+    ];
+    pnidState.nodes.forEach(n => {
+        const lbl = labelFor(n.type);
+        lines.push(`MERGE (n:${lbl} {tag: "${esc(n.id)}"}) SET n.label = "${esc(n.label)}", n.spec = "${esc(n.spec)}", n.drawing = "${esc(pnidState.drawingNo)}";`);
+    });
+    lines.push('');
+    pnidState.edges.forEach(e => {
+        const rel = String(e.rel || 'CONNECTED_TO').replace(/[^A-Z0-9_]/gi, '_').toUpperCase();
+        lines.push(`MATCH (a {tag: "${esc(e.from)}"}), (b {tag: "${esc(e.to)}"}) MERGE (a)-[:${rel} {lineType: "${esc(e.line || 'process')}"}]->(b);`);
+    });
+    return lines.join('\n');
+}
+
+function openPnidExportPanel(format) {
+    pnidState.exportFormat = format;
+    const panel = document.getElementById('pnidExportPanel');
+    const title = document.getElementById('pnidExportTitle');
+    const code = document.getElementById('pnidExportCode');
+    if (title) {
+        title.innerHTML = format === 'json'
+            ? '<i class="fas fa-code text-accent"></i> JSON Knowledge Graph Schema'
+            : '<i class="fas fa-database text-accent"></i> Neo4j Cypher Knowledge Graph Export';
+    }
+    if (code) code.textContent = buildPnidExportContent(format);
+    if (panel) panel.style.display = 'block';
+}
+
+function downloadPnidExport() {
+    const format = pnidState.exportFormat || 'cypher';
+    const content = buildPnidExportContent(format);
+    const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${pnidState.drawingNo.replace(/[^a-zA-Z0-9_-]/g, '_')}.${format === 'json' ? 'json' : 'cypher'}`;
+    a.click();
+    URL.revokeObjectURL(url);
 }
 
 // ==========================================================================
@@ -3503,6 +4704,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initAccessibilityControls();
     initNavigation();
     initHandoverModule();
+    initPnidStudio();
     initScenarioEngine();
     initAICoach();
     initMentorBrief();

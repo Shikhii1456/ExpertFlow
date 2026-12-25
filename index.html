@@ -716,70 +716,314 @@
             <section class="content-section" id="section-graph">
                 <div class="section-header-compact">
                     <div>
-                        <h1>2. Context &amp; Reasoning via the Experience Graph</h1>
-                        <p class="section-sub">Connecting physical equipment to human diagnostic logic: Understanding the "WHY" behind every handover action</p>
+                        <h1 id="graphSectionHeading">2. Context &amp; Reasoning via the Experience Graph</h1>
+                        <p class="section-sub" id="graphSectionSub">Connecting physical equipment &amp; P&amp;ID topology to human diagnostic logic: Understanding the "WHY" behind every handover action</p>
                     </div>
-                    <div class="graph-filter-chips">
-                        <span class="filter-chip active" data-filter="all">Full Reasoning Chain</span>
-                        <span class="filter-chip" data-filter="asset">Asset &amp; Situation</span>
-                        <span class="filter-chip" data-filter="signal">Signals &amp; Cues</span>
-                        <span class="filter-chip" data-filter="hypothesis">Hypotheses &amp; Checks</span>
-                        <span class="filter-chip" data-filter="decision">Decisions &amp; Lessons</span>
+                    <div class="mode-switch-pills graph-mode-pills">
+                        <button class="pill-btn active" id="btnGraphModeReasoning" type="button">
+                            <i class="fas fa-project-diagram"></i> <span id="lblGraphModeReasoning">Experience Graph</span>
+                        </button>
+                        <button class="pill-btn" id="btnGraphModePnid" type="button">
+                            <i class="fas fa-diagram-project"></i> <span id="lblGraphModePnid">P&amp;ID → Knowledge Graph</span>
+                        </button>
                     </div>
                 </div>
 
-                <div class="knowledge-layout">
-                    <!-- Graph Network Container -->
-                    <div class="graph-container">
-                        <div id="knowledgeGraph"></div>
-                        <div class="graph-legend">
-                            <span class="legend-item"><span class="legend-dot" style="background:#00d4ff;"></span> Asset &amp; Situation</span>
-                            <span class="legend-item"><span class="legend-dot" style="background:#ff6b6b;"></span> Signals &amp; Sensor Cues</span>
-                            <span class="legend-item"><span class="legend-dot" style="background:#f9ca24;"></span> Competing Hypotheses</span>
-                            <span class="legend-item"><span class="legend-dot" style="background:#4ecdc4;"></span> Discriminating Checks</span>
-                            <span class="legend-item"><span class="legend-dot" style="background:#43e97b;"></span> Verified Decisions</span>
-                            <span class="legend-item"><span class="legend-dot" style="background:#a29bfe;"></span> Tacit Operational Lessons</span>
+                <!-- VIEW A: EXISTING REASONING EXPERIENCE GRAPH -->
+                <div id="experienceGraphWrapper">
+                    <div class="graph-subtoolbar">
+                        <div class="graph-filter-chips">
+                            <span class="filter-chip active" data-filter="all">Full Reasoning Chain</span>
+                            <span class="filter-chip" data-filter="asset">Asset &amp; Situation</span>
+                            <span class="filter-chip" data-filter="signal">Signals &amp; Cues</span>
+                            <span class="filter-chip" data-filter="hypothesis">Hypotheses &amp; Checks</span>
+                            <span class="filter-chip" data-filter="decision">Decisions &amp; Lessons</span>
+                        </div>
+                        <div class="graph-sync-status-wrap">
+                            <span class="pnid-synced-badge" id="experienceSyncBadge" style="display:none;">
+                                <i class="fas fa-link"></i> <span id="experienceSyncText">P&amp;ID Linked</span>
+                            </span>
+                            <button class="btn-chip" id="btnRemovePnidOverlay" type="button" style="display:none;">
+                                <i class="fas fa-rotate-left"></i> Reset Overlay
+                            </button>
+                            <button class="btn-chip" id="btnJumpToPnid" type="button">
+                                <i class="fas fa-diagram-project text-accent"></i> Open P&amp;ID Converter
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Right Topic / Reasoning Detail Inspector -->
-                    <div class="topic-panel" id="topicPanel">
-                        <div class="topic-panel-header">
-                            <span class="entity-badge" id="topicBadge">Reasoning Trace</span>
-                            <h3 id="topicTitle">Select Any Node to Reveal Diagnostic Logic</h3>
-                        </div>
-                        <p id="topicDescription">When the incoming shift takes over, they don't just see that a valve was throttled. They trace the complete evidence chain and competing hypotheses considered by the outgoing engineer.</p>
-
-                        <div class="reasoning-trace-card" id="reasoningTraceCard">
-                            <div class="trace-step">
-                                <span class="trace-label"><i class="fas fa-industry text-accent"></i> Asset &amp; Situation:</span>
-                                <div class="trace-val" id="traceAsset">P-101 Centrifugal Pump: Flow falling while vibration rises</div>
-                            </div>
-                            <div class="trace-step">
-                                <span class="trace-label"><i class="fas fa-wave-square text-danger"></i> Signals &amp; Cues:</span>
-                                <div class="trace-val" id="traceSignals">Suction pressure oscillation + gravel acoustic sound</div>
-                            </div>
-                            <div class="trace-step">
-                                <span class="trace-label"><i class="fas fa-code-branch text-warning"></i> Competing Hypotheses:</span>
-                                <div class="trace-val" id="traceHypotheses">Cavitation (Thermal NPSH) vs. Mechanical Bearing Degradation</div>
-                            </div>
-                            <div class="trace-step">
-                                <span class="trace-label"><i class="fas fa-stethoscope text-accent"></i> Discriminating Check:</span>
-                                <div class="trace-val" id="traceChecks">Verified bearing temperature (52°C normal); audited liquid vapor pressure at elevated temp (+4°C)</div>
-                            </div>
-                            <div class="trace-step">
-                                <span class="trace-label"><i class="fas fa-circle-check text-success"></i> Decision &amp; Action Taken:</span>
-                                <div class="trace-val" id="traceDecision">Boosted suction drum head + throttled discharge slightly to shift operating point to BEP</div>
-                            </div>
-                            <div class="trace-step">
-                                <span class="trace-label"><i class="fas fa-lightbulb text-purple"></i> Tacit Lesson Learned:</span>
-                                <div class="trace-val" id="traceLesson">"Do not infer mechanical failure from vibration alone without verifying suction NPSH."</div>
+                    <div class="knowledge-layout">
+                        <!-- Graph Network Container -->
+                        <div class="graph-container">
+                            <div id="knowledgeGraph"></div>
+                            <div class="graph-legend">
+                                <span class="legend-item"><span class="legend-dot" style="background:#00d4ff;"></span> Asset &amp; Situation</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#ff6b6b;"></span> Signals &amp; Sensor Cues</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#f9ca24;"></span> Competing Hypotheses</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#4ecdc4;"></span> Discriminating Checks</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#43e97b;"></span> Verified Decisions</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#a29bfe;"></span> Tacit Operational Lessons</span>
                             </div>
                         </div>
 
-                        <button id="topicDrillBtn" class="btn-primary" style="width:100%; margin-top:14px;">
-                            <i class="fas fa-gamepad"></i> Launch Training Drill for This Case
-                        </button>
+                        <!-- Right Topic / Reasoning Detail Inspector -->
+                        <div class="topic-panel" id="topicPanel">
+                            <div class="topic-panel-header">
+                                <span class="entity-badge" id="topicBadge">Reasoning Trace</span>
+                                <h3 id="topicTitle">Select Any Node to Reveal Diagnostic Logic</h3>
+                            </div>
+                            <p id="topicDescription">When the incoming shift takes over, they don't just see that a valve was throttled. They trace the complete evidence chain and competing hypotheses considered by the outgoing engineer.</p>
+
+                            <div class="reasoning-trace-card" id="reasoningTraceCard">
+                                <div class="trace-step">
+                                    <span class="trace-label"><i class="fas fa-industry text-accent"></i> Asset &amp; Situation:</span>
+                                    <div class="trace-val" id="traceAsset">P-101 Centrifugal Pump: Flow falling while vibration rises</div>
+                                </div>
+                                <div class="trace-step">
+                                    <span class="trace-label"><i class="fas fa-wave-square text-danger"></i> Signals &amp; Cues:</span>
+                                    <div class="trace-val" id="traceSignals">Suction pressure oscillation + gravel acoustic sound</div>
+                                </div>
+                                <div class="trace-step">
+                                    <span class="trace-label"><i class="fas fa-code-branch text-warning"></i> Competing Hypotheses:</span>
+                                    <div class="trace-val" id="traceHypotheses">Cavitation (Thermal NPSH) vs. Mechanical Bearing Degradation</div>
+                                </div>
+                                <div class="trace-step">
+                                    <span class="trace-label"><i class="fas fa-stethoscope text-accent"></i> Discriminating Check:</span>
+                                    <div class="trace-val" id="traceChecks">Verified bearing temperature (52°C normal); audited liquid vapor pressure at elevated temp (+4°C)</div>
+                                </div>
+                                <div class="trace-step">
+                                    <span class="trace-label"><i class="fas fa-circle-check text-success"></i> Decision &amp; Action Taken:</span>
+                                    <div class="trace-val" id="traceDecision">Boosted suction drum head + throttled discharge slightly to shift operating point to BEP</div>
+                                </div>
+                                <div class="trace-step">
+                                    <span class="trace-label"><i class="fas fa-lightbulb text-purple"></i> Tacit Lesson Learned:</span>
+                                    <div class="trace-val" id="traceLesson">"Do not infer mechanical failure from vibration alone without verifying suction NPSH."</div>
+                                </div>
+                            </div>
+
+                            <button id="topicDrillBtn" class="btn-primary" style="width:100%; margin-top:14px;">
+                                <i class="fas fa-gamepad"></i> Launch Training Drill for This Case
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW B: P&ID -> KNOWLEDGE GRAPH CONVERTER STUDIO -->
+                <div id="pnidStudioContainer" style="display:none;">
+                    <!-- 4-Stage Pipeline Status Strip -->
+                    <div class="pnid-pipeline-strip" id="pnidPipelineStrip">
+                        <div class="pnid-stage active" data-stage="1">
+                            <span class="stage-idx">1</span>
+                            <div>
+                                <strong id="lblPnidStage1">Ingest P&amp;ID</strong>
+                                <span id="pnidStage1Meta">SVG / JSON / Image</span>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right pnid-stage-arrow"></i>
+                        <div class="pnid-stage active" data-stage="2">
+                            <span class="stage-idx">2</span>
+                            <div>
+                                <strong id="lblPnidStage2">Detect ISA-5.1 Tags</strong>
+                                <span id="pnidStage2Meta">0 tags detected</span>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right pnid-stage-arrow"></i>
+                        <div class="pnid-stage active" data-stage="3">
+                            <span class="stage-idx">3</span>
+                            <div>
+                                <strong id="lblPnidStage3">Resolve Connectivity</strong>
+                                <span id="pnidStage3Meta">0 edges mapped</span>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right pnid-stage-arrow"></i>
+                        <div class="pnid-stage active" data-stage="4">
+                            <span class="stage-idx">4</span>
+                            <div>
+                                <strong id="lblPnidStage4">Knowledge Graph</strong>
+                                <span id="pnidStage4Meta">Synced &amp; exportable</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Source Presets, Upload & Conversion Controls -->
+                    <div class="card pnid-controls-card">
+                        <div class="pnid-controls-top">
+                            <div class="pnid-unit-presets" id="pnidUnitPresets">
+                                <span class="unit-bar-label" id="lblPnidDemoDrawings"><i class="fas fa-drafting-compass text-accent"></i> Refinery P&amp;IDs:</span>
+                                <button class="btn-chip active" type="button" data-pnid-unit="pump">P-101 Booster Pump Loop</button>
+                                <button class="btn-chip" type="button" data-pnid-unit="column">C-201 Column Overhead</button>
+                                <button class="btn-chip" type="button" data-pnid-unit="compressor">K-301 Anti-Surge Loop</button>
+                                <button class="btn-chip" type="button" data-pnid-unit="pipeline">PL-400 Trunkline Segment</button>
+                            </div>
+                            <div class="pnid-upload-actions">
+                                <input type="file" id="pnidFileInput" accept=".svg,.json,.csv,.txt,.png,.jpg,.jpeg,.webp" style="display:none;">
+                                <button class="btn-secondary" id="btnUploadPnid" type="button">
+                                    <i class="fas fa-file-arrow-up"></i> <span id="lblUploadPnid">Upload P&amp;ID</span>
+                                </button>
+                                <button class="btn-primary" id="btnConvertPnidToKg" type="button">
+                                    <i class="fas fa-wand-magic-sparkles"></i> <span id="lblConvertPnid">Convert to Knowledge Graph</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pnid-controls-bottom">
+                            <div class="pnid-source-note" id="pnidSourceNote">
+                                <i class="fas fa-shield-halved text-success"></i>
+                                <span>Air-gapped client-side converter: parses <strong>.svg</strong>, <strong>.json</strong>, <strong>.csv</strong>, and <strong>.txt</strong> deterministically. Raster images (<strong>.png/.jpg</strong>) load as visual references for local tag confirmation—no cloud OCR is called.</span>
+                            </div>
+                            <div class="pnid-export-actions">
+                                <button class="btn-accent" id="btnSyncPnidToExperience" type="button">
+                                    <i class="fas fa-link"></i> <span id="lblSyncPnid">Link into Experience Graph</span>
+                                </button>
+                                <button class="btn-chip" id="btnExportPnidJson" type="button">
+                                    <i class="fas fa-code"></i> JSON
+                                </button>
+                                <button class="btn-chip" id="btnExportPnidCypher" type="button">
+                                    <i class="fas fa-database"></i> Cypher
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Split Workspace: Interactive P&ID Schematic <-> Knowledge Graph -->
+                    <div class="pnid-workspace-grid">
+                        <!-- Left: P&ID Schematic Viewer -->
+                        <div class="card pnid-viewer-card">
+                            <div class="pnid-card-header">
+                                <div>
+                                    <span class="entity-badge" id="pnidDrawingBadge">ISA-5.1 SCHEMATIC</span>
+                                    <h3 id="pnidDrawingTitle">P-101 Heavy Naphtha Booster Pump Loop</h3>
+                                </div>
+                                <span class="audit-score-pill" id="pnidDrawingMeta">DWG: P&amp;ID-CDU-101-R3</span>
+                            </div>
+                            <div class="pnid-svg-viewport" id="pnidSvgViewport">
+                                <!-- Populated dynamically with interactive inline SVG or uploaded file preview -->
+                            </div>
+                            <div class="pnid-viewer-hint">
+                                <i class="fas fa-hand-pointer text-accent"></i>
+                                <span>Click any equipment symbol, valve, or ISA-5.1 instrument bubble on the P&amp;ID to focus its node in the Knowledge Graph.</span>
+                            </div>
+                        </div>
+
+                        <!-- Right: Extracted Knowledge Graph + Tag Inspector -->
+                        <div class="card pnid-kg-card">
+                            <div class="pnid-card-header">
+                                <div>
+                                    <span class="entity-badge">EXTRACTED TOPOLOGY</span>
+                                    <h3 id="pnidKgTitle">P&amp;ID Knowledge Graph</h3>
+                                </div>
+                                <div class="pnid-filter-chips" id="pnidFilterChips">
+                                    <span class="pnid-filter-chip active" data-pnid-filter="all">All</span>
+                                    <span class="pnid-filter-chip" data-pnid-filter="equipment">Equipment</span>
+                                    <span class="pnid-filter-chip" data-pnid-filter="instrument">Instruments</span>
+                                    <span class="pnid-filter-chip" data-pnid-filter="valve">Valves</span>
+                                    <span class="pnid-filter-chip" data-pnid-filter="safety">Safety</span>
+                                </div>
+                            </div>
+
+                            <div id="pnidKnowledgeGraph"></div>
+
+                            <div class="pnid-graph-legend">
+                                <span class="legend-item"><span class="legend-dot" style="background:#00d4ff;"></span> Equipment</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#f9ca24;"></span> Instrument / Sensor</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#43e97b;"></span> Valve / Actuator</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#ff6b6b;"></span> Safety / Trip / Alarm</span>
+                                <span class="legend-item"><span class="legend-dot" style="background:#a29bfe;"></span> System / Anomaly</span>
+                            </div>
+
+                            <div class="pnid-inspector" id="pnidTagInspector">
+                                <div class="pnid-inspector-head">
+                                    <strong id="pnidInspTag">P-101</strong>
+                                    <span class="pnid-class-badge" id="pnidInspClass">EQUIPMENT</span>
+                                </div>
+                                <div class="pnid-inspector-body">
+                                    <div id="pnidInspLabel">Heavy Naphtha Centrifugal Booster Pump</div>
+                                    <div class="pnid-insp-spec" id="pnidInspSpec">Spec: 850 m³/h • 14.2 kg/cm² • Standby: P-101B</div>
+                                    <div class="pnid-insp-rels" id="pnidInspRels"></div>
+                                </div>
+                                <button class="btn-outline" id="btnOpenLinkedCase" type="button" style="width:100%; margin-top:10px;">
+                                    <i class="fas fa-arrow-right"></i> Inspect Linked Handover Reasoning
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editable Extracted Tag & Relationship Table -->
+                    <details class="card pnid-editor-card" id="pnidEditorDetails">
+                        <summary class="pnid-editor-summary">
+                            <span><i class="fas fa-table-list text-accent"></i> Review &amp; Edit Extracted Tags &amp; Connections (<span id="pnidEditorCounts">0 tags • 0 relationships</span>)</span>
+                            <span class="pnid-editor-hint">Expand to add/edit tags or verify custom P&amp;ID uploads</span>
+                        </summary>
+                        <div class="pnid-editor-grid">
+                            <div class="pnid-table-panel">
+                                <h4>ISA-5.1 Tags / Nodes</h4>
+                                <div class="pnid-table-wrap">
+                                    <table class="pnid-table">
+                                        <thead>
+                                            <tr><th>Tag ID</th><th>Class</th><th>Description</th><th>Spec / Limit</th><th></th></tr>
+                                        </thead>
+                                        <tbody id="pnidNodesTableBody"></tbody>
+                                    </table>
+                                </div>
+                                <div class="pnid-add-row">
+                                    <input type="text" id="newPnidNodeId" placeholder="Tag (e.g. TI-103)">
+                                    <select id="newPnidNodeType">
+                                        <option value="equipment">Equipment</option>
+                                        <option value="instrument" selected>Instrument</option>
+                                        <option value="valve">Valve</option>
+                                        <option value="safety">Safety</option>
+                                        <option value="system">System</option>
+                                    </select>
+                                    <input type="text" id="newPnidNodeLabel" placeholder="Label / Service">
+                                    <input type="text" id="newPnidNodeSpec" placeholder="Range / Trip">
+                                    <button class="btn-chip active" id="btnAddPnidNode" type="button"><i class="fas fa-plus"></i> Add</button>
+                                </div>
+                            </div>
+
+                            <div class="pnid-table-panel">
+                                <h4>Process &amp; Signal Relationships</h4>
+                                <div class="pnid-table-wrap">
+                                    <table class="pnid-table">
+                                        <thead>
+                                            <tr><th>From</th><th>Relation</th><th>To</th><th>Line</th><th></th></tr>
+                                        </thead>
+                                        <tbody id="pnidEdgesTableBody"></tbody>
+                                    </table>
+                                </div>
+                                <div class="pnid-add-row pnid-add-edge-row">
+                                    <input type="text" id="newPnidEdgeFrom" placeholder="From (e.g. TI-103)">
+                                    <select id="newPnidEdgeRel">
+                                        <option value="FEEDS">FEEDS</option>
+                                        <option value="MONITORS" selected>MONITORS</option>
+                                        <option value="CONTROLS">CONTROLS</option>
+                                        <option value="PROTECTS">PROTECTS</option>
+                                        <option value="BACKS_UP">BACKS_UP</option>
+                                        <option value="RECYCLES_TO">RECYCLES_TO</option>
+                                        <option value="MEASURES">MEASURES</option>
+                                    </select>
+                                    <input type="text" id="newPnidEdgeTo" placeholder="To (e.g. P-101)">
+                                    <select id="newPnidEdgeLine">
+                                        <option value="process">Process</option>
+                                        <option value="signal" selected>Signal</option>
+                                        <option value="interlock">Interlock</option>
+                                    </select>
+                                    <button class="btn-chip active" id="btnAddPnidEdge" type="button"><i class="fas fa-plus"></i> Add</button>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- Cypher / JSON Output Preview Panel -->
+                    <div class="card pnid-export-panel" id="pnidExportPanel" style="display:none;">
+                        <div class="pnid-card-header">
+                            <h3 id="pnidExportTitle"><i class="fas fa-database text-accent"></i> Neo4j Cypher Knowledge Graph Export</h3>
+                            <div class="pnid-export-panel-btns">
+                                <button class="btn-chip active" id="btnCopyPnidExport" type="button"><i class="fas fa-copy"></i> Copy</button>
+                                <button class="btn-chip" id="btnDownloadPnidExport" type="button"><i class="fas fa-download"></i> Download</button>
+                                <button class="btn-chip" id="btnClosePnidExport" type="button"><i class="fas fa-times"></i></button>
+                            </div>
+                        </div>
+                        <pre class="pnid-code-preview" id="pnidExportCode"></pre>
                     </div>
                 </div>
             </section>

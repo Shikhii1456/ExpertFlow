@@ -2497,9 +2497,480 @@ body.lang-hindi .voice-transcript-text {
 /* ==========================================================================
    PILLAR 2: CONTEXT & REASONING VIA EXPERIENCE GRAPH
    ========================================================================== */
+.graph-subtoolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-bottom: 14px;
+}
+
 .graph-filter-chips {
     display: flex;
     gap: 8px;
+    flex-wrap: wrap;
+}
+
+.graph-sync-status-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pnid-synced-badge {
+    background: var(--success-bg);
+    color: var(--success);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    padding: 4px 11px;
+    border-radius: var(--radius-full);
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ==========================================================================
+   P&ID -> KNOWLEDGE GRAPH CONVERTER STUDIO
+   ========================================================================== */
+.pnid-pipeline-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-card);
+}
+
+.pnid-stage {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    transition: var(--transition);
+    flex: 1 1 160px;
+}
+
+.pnid-stage.active {
+    background: var(--accent-dim);
+    border-color: var(--border-bright);
+}
+
+.pnid-stage.processing {
+    background: var(--warning-bg);
+    border-color: rgba(217, 119, 6, 0.45);
+}
+
+.stage-idx {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #ffffff;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pnid-stage strong {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.pnid-stage span:not(.stage-idx) {
+    font-size: 0.69rem;
+    color: var(--text-secondary);
+}
+
+.pnid-stage-arrow {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.pnid-controls-card {
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pnid-controls-top,
+.pnid-controls-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+}
+
+.pnid-unit-presets,
+.pnid-upload-actions,
+.pnid-export-actions,
+.pnid-export-panel-btns {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pnid-source-note {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 320px;
+    line-height: 1.4;
+}
+
+.pnid-workspace-grid {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    gap: 18px;
+    margin-bottom: 16px;
+}
+
+.pnid-viewer-card,
+.pnid-kg-card {
+    margin-bottom: 0;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pnid-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pnid-card-header h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 2px 0 0;
+}
+
+.pnid-svg-viewport {
+    background: #0b1222;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    min-height: 390px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    overflow: auto;
+    position: relative;
+}
+
+.pnid-svg-viewport svg {
+    width: 100%;
+    height: auto;
+    max-height: 410px;
+    display: block;
+}
+
+.pnid-svg-viewport img.pnid-uploaded-img {
+    max-width: 100%;
+    max-height: 390px;
+    border-radius: var(--radius-sm);
+    object-fit: contain;
+}
+
+.pnid-svg-node {
+    cursor: pointer;
+    transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.pnid-svg-node:hover {
+    filter: brightness(1.18) drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+}
+
+.pnid-svg-node.selected-tag {
+    filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.95));
+}
+
+.pnid-svg-node.selected-tag rect,
+.pnid-svg-node.selected-tag circle,
+.pnid-svg-node.selected-tag polygon,
+.pnid-svg-node.selected-tag ellipse {
+    stroke: #00d4ff !important;
+    stroke-width: 3px !important;
+}
+
+.pnid-svg-viewport .pnid-grid-line { stroke: rgba(148, 163, 184, 0.08); stroke-width: 1; }
+.pnid-svg-viewport .pnid-pipe { stroke: #38bdf8; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pnid-svg-viewport .pnid-pipe-alt { stroke: #64748b; stroke-width: 2.2; stroke-dasharray: 6 4; fill: none; }
+.pnid-svg-viewport .pnid-sig { stroke: #f9ca24; stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.pnid-svg-viewport .pnid-shape-bg { fill: #1e293b; stroke: #00d4ff; stroke-width: 2; }
+.pnid-svg-viewport .pnid-inst-bg { fill: #0f172a; stroke: #f9ca24; stroke-width: 2; }
+.pnid-svg-viewport .pnid-valve-bg { fill: #064e3b; stroke: #43e97b; stroke-width: 2; }
+.pnid-svg-viewport .pnid-safe-bg { fill: #450a0a; stroke: #ff6b6b; stroke-width: 2; }
+.pnid-svg-viewport .pnid-sys-bg { fill: #2e1065; stroke: #a29bfe; stroke-width: 2; }
+.pnid-svg-viewport .pnid-txt { fill: #f1f5f9; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.pnid-svg-viewport .pnid-txt-sm { fill: #94a3b8; font-family: 'Inter', sans-serif; font-size: 9px; text-anchor: middle; }
+.pnid-svg-viewport .pnid-txt-title { fill: #cbd5e1; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; }
+
+.pnid-viewer-hint {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.pnid-filter-chips {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.pnid-filter-chip {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.pnid-filter-chip.active,
+.pnid-filter-chip:hover {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: var(--border-bright);
+}
+
+#pnidKnowledgeGraph {
+    height: 330px;
+    width: 100%;
+    background: rgba(11, 18, 34, 0.65);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.pnid-graph-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    font-size: 0.7rem;
+    padding: 6px 8px;
+    background: rgba(0, 0, 0, 0.22);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+}
+
+.pnid-inspector {
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+}
+
+.pnid-inspector-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.pnid-inspector-head strong {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    color: var(--accent);
+}
+
+.pnid-class-badge {
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--border-bright);
+}
+
+.pnid-inspector-body {
+    font-size: 0.78rem;
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pnid-insp-spec {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.pnid-insp-rels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+}
+
+.pnid-rel-chip {
+    font-family: var(--font-mono);
+    font-size: 0.67rem;
+    padding: 2px 7px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-color);
+    color: #cbd5e1;
+}
+
+.pnid-editor-card {
+    padding: 14px 18px;
+    margin-bottom: 16px;
+}
+
+.pnid-editor-summary {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #fff;
+    list-style: none;
+}
+
+.pnid-editor-summary::-webkit-details-marker {
+    display: none;
+}
+
+.pnid-editor-hint {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.pnid-editor-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+}
+
+.pnid-table-panel h4 {
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    margin-bottom: 8px;
+}
+
+.pnid-table-wrap {
+    max-height: 220px;
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+}
+
+.pnid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.74rem;
+}
+
+.pnid-table th,
+.pnid-table td {
+    padding: 6px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.pnid-table th {
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text-muted);
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+}
+
+.pnid-table td {
+    color: #e2e8f0;
+}
+
+.pnid-del-btn {
+    background: transparent;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+}
+
+.pnid-del-btn:hover {
+    background: var(--danger-bg);
+}
+
+.pnid-add-row {
+    display: grid;
+    grid-template-columns: 0.9fr 0.85fr 1.2fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+}
+
+.pnid-add-row input,
+.pnid-add-row select {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 5px 7px;
+    color: #f1f5f9;
+    font-size: 0.72rem;
+    min-width: 0;
+}
+
+.pnid-export-panel {
+    padding: 16px 18px;
+    margin-bottom: 16px;
+}
+
+.pnid-code-preview {
+    background: #070d19;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: #bae6fd;
+    overflow: auto;
+    max-height: 280px;
+    line-height: 1.5;
+    margin-top: 10px;
+    white-space: pre;
 }
 
 .filter-chip {
@@ -4284,6 +4755,8 @@ body.lang-hindi .voice-transcript-text {
     .five-section-grid { grid-template-columns: repeat(3, 1fr); }
     .two-col-grid { grid-template-columns: 1fr; }
     .knowledge-layout { grid-template-columns: 1fr; }
+    .pnid-workspace-grid { grid-template-columns: 1fr; }
+    .pnid-editor-grid { grid-template-columns: 1fr; }
     .skills-layout { grid-template-columns: 1fr; }
     .mentor-brief-layout { grid-template-columns: 1fr; }
     .banner-title { display: none; }
@@ -4300,6 +4773,8 @@ body.lang-hindi .voice-transcript-text {
     .stats-grid { grid-template-columns: 1fr; }
     .vague-log-comparison { grid-template-columns: 1fr; }
     .telemetry-dashboard { grid-template-columns: repeat(2, 1fr); }
+    .pnid-add-row { grid-template-columns: 1fr 1fr; }
+    .pnid-stage-arrow { display: none; }
 }
 
 /* ==========================================================================
@@ -4966,4 +5441,77 @@ body.theme-normal .toast {
     color: #0f172a;
     border: 1px solid #e2e8f0;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Daylight theme overrides for P&ID -> Knowledge Graph Studio */
+body.theme-normal .pnid-card-header h3,
+body.theme-normal .pnid-editor-summary,
+body.theme-normal .pnid-table-panel h4 {
+    color: #0f172a;
+}
+
+body.theme-normal .pnid-svg-viewport {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+body.theme-normal .pnid-svg-viewport .pnid-grid-line { stroke: rgba(15, 23, 42, 0.06); }
+body.theme-normal .pnid-svg-viewport .pnid-pipe { stroke: #0284c7; }
+body.theme-normal .pnid-svg-viewport .pnid-pipe-alt { stroke: #64748b; }
+body.theme-normal .pnid-svg-viewport .pnid-sig { stroke: #b45309; }
+body.theme-normal .pnid-svg-viewport .pnid-shape-bg { fill: #e0f2fe; stroke: #0284c7; }
+body.theme-normal .pnid-svg-viewport .pnid-inst-bg { fill: #fef9c3; stroke: #b45309; }
+body.theme-normal .pnid-svg-viewport .pnid-valve-bg { fill: #dcfce7; stroke: #059669; }
+body.theme-normal .pnid-svg-viewport .pnid-safe-bg { fill: #fee2e2; stroke: #dc2626; }
+body.theme-normal .pnid-svg-viewport .pnid-sys-bg { fill: #ede9fe; stroke: #6d28d9; }
+body.theme-normal .pnid-svg-viewport .pnid-txt { fill: #0f172a; }
+body.theme-normal .pnid-svg-viewport .pnid-txt-sm { fill: #334155; }
+body.theme-normal .pnid-svg-viewport .pnid-txt-title { fill: #0f172a; }
+
+body.theme-normal #pnidKnowledgeGraph {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+body.theme-normal .pnid-graph-legend,
+body.theme-normal .pnid-inspector,
+body.theme-normal .pnid-table th {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+body.theme-normal .pnid-inspector-body,
+body.theme-normal .pnid-table td {
+    color: #1e293b;
+}
+
+body.theme-normal .pnid-rel-chip {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+body.theme-normal .pnid-filter-chip {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+body.theme-normal .pnid-filter-chip.active,
+body.theme-normal .pnid-filter-chip:hover {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #0284c7;
+}
+
+body.theme-normal .pnid-add-row input,
+body.theme-normal .pnid-add-row select {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+body.theme-normal .pnid-code-preview {
+    background: #0f172a;
+    color: #e0f2fe;
 }
